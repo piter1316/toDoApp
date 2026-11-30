@@ -7,6 +7,8 @@ from django.contrib.auth.decorators import login_required
 
 from django.core.files.storage import FileSystemStorage
 from django.db import transaction
+from django.db.models import Sum
+from django.utils import timezone
 from django.forms import formset_factory
 from django.http import HttpResponse
 from django.shortcuts import render, redirect, get_object_or_404
@@ -43,8 +45,23 @@ def get_services_as_dict(services_list):
 
 @login_required(login_url='/accounts/login')
 def cars_home(request):
-    user_cars = Car.objects.filter(user=request.user, sold=False)
-    user_sold_cars = Car.objects.filter(user=request.user, sold=True)
+    user_cars = list(Car.objects.filter(user=request.user, sold=False))
+    user_sold_cars = list(Car.objects.filter(user=request.user, sold=True))
+    today = timezone.localdate()
+
+    for car in user_cars + user_sold_cars:
+        fuel = Fuel.objects.filter(car_id=car).aggregate(
+            liters=Sum('liters'), kilometers=Sum('kilometers')
+        )
+        car.average_fuel = round(fuel['liters'] / fuel['kilometers'] * 100, 2) if fuel['kilometers'] else None
+
+        last_fuel = Fuel.objects.filter(car_id=car, mileage__isnull=False).order_by('-date', '-pk').first()
+        last_service = Service.objects.filter(car_id=car, mileage__isnull=False).order_by('-date', '-pk').first()
+        records = [record for record in (last_fuel, last_service) if record]
+        car.last_mileage = max(records, key=lambda record: (record.date, record.pk)).mileage if records else car.mileage
+
+        car.oc_expired = car.oc_expiry is not None and car.oc_expiry < today
+        car.inspection_expired = car.inspection_expiry is not None and car.inspection_expiry < today
     new_car_form = CarForm(request.POST)
     context = {
         'user_cars': user_cars,
