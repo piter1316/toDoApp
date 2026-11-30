@@ -1,4 +1,5 @@
 import datetime
+from decimal import Decimal
 import time
 import pytz
 from meals.views import get_today
@@ -136,7 +137,6 @@ def delete_step(request, step_id):
     return redirect('todo:index')
 
 
-
 def delete_completed(request):
     Todo.objects.filter(complete__exact=True, user=request.user).delete()
 
@@ -153,8 +153,8 @@ def home(request):
     if request.user.is_authenticated:
         all_to_do_count = get_all_to_do(request.user)
         meal_options = MealsList.objects.filter(user=request.user, current=1).order_by(
-        'meal_option__position').values(
-        'meal_option__meal_option', 'meal_option_id').distinct()
+            'meal_option__position').values(
+            'meal_option__meal_option', 'meal_option_id').distinct()
         meals = MealsList.objects.select_related('meal').filter(user=request.user, current=1)
         meals_all = MealsList.objects.select_related('meal').filter(user=request.user)
         cars_owned = Car.objects.filter(user=request.user, sold=0)
@@ -179,6 +179,10 @@ def home(request):
         day_protein = 0
         day_fat = 0
         day_carb = 0
+        day_cost = Decimal('0')
+        total_meal_cost = Decimal('0')
+        day_cost_complete = True
+        average_cost_complete = True
 
         for meal in meals_all:
             try:
@@ -187,13 +191,24 @@ def home(request):
             except:
                 pass
 
-
             ingredients = list(MealIngredient.objects.select_related('ingredient_id').filter(meal_id=meal.meal_id))
             if meal.extras:
                 extra_ingredients = MealIngredient.objects.select_related('ingredient_id').filter(
                     meal_id=meal.extras.id)
                 ingredients.extend(extra_ingredients)
             for ingr in ingredients:
+                price = ingr.ingredient_id.price_per_100_gram
+                if price is None or price <= 0:
+                    if meal.current:
+                        average_cost_complete = False
+                    if meal.day.split('_')[1] == str(today):
+                        day_cost_complete = False
+                else:
+                    ingredient_cost = Decimal(str(ingr.quantity)) / Decimal('100') * price
+                    if meal.current:
+                        total_meal_cost += ingredient_cost
+                    if meal.day.split('_')[1] == str(today):
+                        day_cost += ingredient_cost
                 calories += (ingr.quantity / 100) * int(ingr.ingredient_id.calories_per_100_gram)
                 protein += (ingr.quantity / 100) * int(ingr.ingredient_id.protein_per_100_gram)
                 fat += (ingr.quantity / 100) * int(ingr.ingredient_id.fat_per_100_gram)
@@ -212,6 +227,7 @@ def home(request):
                 protein = 0
                 fat = 0
                 carb = 0
+        day_cost = round(day_cost, 2) if day_cost_complete else None
         todays_macro = (round(day_calories, 0), round(day_protein, 0), round(day_fat, 0), round(day_carb, 0))
         # todays_meals[meal.meal_option] = todays_meals[meal.meal_option].append(calories)
 
@@ -221,19 +237,21 @@ def home(request):
             average_protein_per_day = int(protein_total / meals_list_length)
             average_fat_per_day = int(fat_total / meals_list_length)
             average_carb_per_day = int(carb_total / meals_list_length)
+            average_cost_per_day = round(total_meal_cost / meals_list_length, 2) if average_cost_complete else None
         except ZeroDivisionError:
             meals_list_length = 0
             average_clories_per_day = 0
             average_protein_per_day = 0
             average_fat_per_day = 0
             average_carb_per_day = 0
+            average_cost_per_day = None
 
         shopping_lists = ShoppingList.objects.filter(user_id=request.user)
         products_to_buy_counter = 0
         for product in shopping_lists:
             for item in Products.objects.filter(shopping_list_id=product, bought=False):
                 products_to_buy_counter += 1
-        
+
         # Gunsafe data
         weapons = Weapon.objects.filter(user=request.user)
         ammo_inventory = AmmoSafe.objects.filter(user=request.user)
@@ -265,6 +283,8 @@ def home(request):
             'average_fat_per_day': average_fat_per_day,
             'average_carb_per_day': average_carb_per_day,
             'todays_macro': todays_macro,
+            'day_cost': day_cost,
+            'average_cost_per_day': average_cost_per_day,
             'todays_meals': todays_meals,
             'today': today,
             'receipts': receipts_dict,
