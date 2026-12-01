@@ -45,6 +45,7 @@ class SparePart(models.Model):
     price = models.DecimalField(null=True, blank=True, decimal_places=2, max_digits=10)
     service = models.BooleanField(default=False, blank=True, null=True)
 
+
     def __str__(self):
         return self.name
 
@@ -56,3 +57,28 @@ class Invoice(models.Model):
 
     def __str__(self):
         return self.name
+
+class MaintenanceItem(models.Model):
+    """Harmonogram jednej czynności dla konkretnego pojazdu."""
+    car = models.ForeignKey(Car, on_delete=models.CASCADE, related_name='maintenance_items')
+    name = models.CharField(max_length=160)
+    interval_months = models.PositiveIntegerField(null=True, blank=True)
+    interval_km = models.PositiveIntegerField(null=True, blank=True)
+    initial_date = models.DateField(null=True, blank=True)
+    initial_mileage = models.PositiveIntegerField(null=True, blank=True)
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['name', 'pk']
+
+    def __str__(self):
+        return self.name
+
+
+class ServiceMaintenance(models.Model):
+    """Jedno wykonanie: jeden serwis moze obejmowac wiele czynnosci."""
+    service = models.ForeignKey(Service, on_delete=models.CASCADE, related_name='maintenance_links')
+    item = models.ForeignKey(MaintenanceItem, on_delete=models.CASCADE, related_name='completions')
+
+    class Meta:
+        unique_together = ('service', 'item')

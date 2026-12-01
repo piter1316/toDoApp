@@ -102,6 +102,24 @@
           <div class="addButtonContainer"></div>
         {% endif %}
 
+        {% if maintenance_choices %}
+        <div class="card border-secondary mt-3">
+          <div class="card-header bg-dark text-white py-2 small font-weight-bold">
+            <i class="fas fa-clipboard-check mr-1"></i>Wykonane czynności z planu serwisowego
+          </div>
+          <div class="card-body py-2">
+            <div class="small text-muted mb-2">Zaznacz wszystkie czynności wykonane podczas tego serwisu (niezależnie od liczby części).</div>
+            {% for item, selected in maintenance_choices %}
+            <label class="d-flex align-items-center mb-2 small">
+              <input type="checkbox" name="maintenance_items" value="{{item.pk}}"
+                     {% if selected %}checked{% endif %} class="mr-2">
+              {{item.name}}
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
         <div class="d-flex justify-content-end border-top pt-3 mt-3">
           <a href="{% url 'cars:car_details' car_id %}#service" class="btn btn-outline-secondary btn-sm mr-2">
             <i class="fas fa-arrow-left mr-1"></i>Wróć

@@ -19,6 +19,7 @@ urlpatterns = [
     path('cars/carDetails/<pk>/add_fuel_fill', views.add_fuel_fill, name='add_fuel_fill'),
     path('cars/carDetails/<pk>/delete_fuel_fill', views.delete_fuel_fill, name='delete_fuel_fill'),
     path('car/<int:car_id>/deadlines/', views.update_car_deadlines, name='update_car_deadlines'),
+    path('car/<int:car_id>/maintenance/', views.maintenance_plan, name='maintenance_plan'),
 
 ]
 

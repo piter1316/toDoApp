@@ -1,0 +1,34 @@
+<style>
+  @media (min-width: 992px) {
+    .maintenance-badge {
+        font-size: 0.85rem;
+        padding: 6px 10px !important;
+    }
+}
+
+</style>
+{% if row.days_left != None %}
+    <span class="badge badge-pill {% if row.days_left < 0 %}badge-danger{% else %}badge-dark{% endif %} px-2 py-1 maintenance-badge">
+        <i class="far fa-calendar-alt mr-1"></i>
+        {% if row.days_left < 0 %}
+            {{row.days_left|cut:"-"}} dni po terminie
+        {% elif row.days_left == 0 %}
+            Termin dzisiaj
+        {% else %}
+            Za {{row.days_left}} dni
+        {% endif %}
+    </span>
+{% endif %}
+
+{% if row.km_left != None %}
+    <span class="badge badge-pill {% if row.km_left <= 0 %}badge-danger{% else %}badge-dark{% endif %} px-2 py-1 maintenance-badge">
+        <i class="fas fa-tachometer-alt mr-1"></i>
+        {% if row.km_left < 0 %}
+            {{row.km_left|cut:"-"}} km po terminie
+        {% elif row.km_left == 0 %}
+            Termin osiągnięty
+        {% else %}
+            Za {{row.km_left}} km
+        {% endif %}
+    </span>
+{% endif %}

@@ -253,6 +253,42 @@
         </div>
       </div>
 
+      <!-- Plan serwisowy: wspólny dla desktop i mobile -->
+      <div class="card border-0 shadow-sm mb-3">
+        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center py-2">
+          <strong><i class="fas fa-clipboard-check mr-2"></i>Plan serwisowy</strong>
+          {% if not car.0.sold %}
+          <a class="btn btn-outline-light btn-sm" href="{% url 'cars:maintenance_plan' car.0.pk %}">
+            <i class="fas fa-cog mr-1"></i>Ustawienia
+          </a>
+          {% endif %}
+        </div>
+        <div class="card-body p-2">
+          {% if maintenance_rows %}
+            {% for row in maintenance_rows %}
+              <div class="d-flex justify-content-between align-items-center border-bottom py-2 px-1 small">
+                <div class="pr-2">
+                  <strong class="text-dark">{{row.item.name}}</strong>
+                  <div class="text-muted">
+                    {% if row.next_date %}<i class="far fa-calendar-alt mr-1"></i>{{row.next_date|date:'d.m.Y'}}{% endif %}
+                    {% if row.next_mileage %}<i class="fas fa-tachometer-alt ml-2 mr-1"></i>{{row.next_mileage}} km{% endif %}
+                    {% if not row.next_date and not row.next_mileage %}Nieznany termin – uzupełnij historię / interwał{% endif %}
+                  </div>
+                </div>
+                <div class="text-right flex-shrink-0">
+                  {% include 'cars/maintenance_remaining.html' %}
+                  {% if row.status == 'unknown' %}
+                      <span class="badge badge-pill badge-secondary">Do ustalenia</span>
+                  {% endif %}
+              </div>
+              </div>
+            {% endfor %}
+          {% else %}
+            <div class="text-center text-muted small py-3">Plan jest pusty. Dodaj czynności w ustawieniach.</div>
+          {% endif %}
+        </div>
+      </div>
+
       <!-- Duże ekrany: tabela -->
       <div class="d-none d-lg-block shadow-sm rounded border overflow-auto">
         <table class="table table-sm table-striped table-hover bg-light mb-0">

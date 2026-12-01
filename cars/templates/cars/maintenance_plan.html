@@ -1,0 +1,63 @@
+{% extends 'todo/base.html' %}
+{% block body %}
+<div class="container mt-3 mb-4" style="max-width:900px;">
+  <div class="card shadow-sm">
+    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+      <div><i class="fas fa-clipboard-check mr-2"></i><strong>Plan serwisowy – {{car.name}}</strong></div>
+      <a href="{% url 'cars:car_details' car.pk %}#service" class="btn btn-outline-light btn-sm">Wróć</a>
+    </div>
+    <div class="card-body bg-light">
+      {% if not plan_rows %}
+      <form method="post" class="mb-3">{% csrf_token %}
+        <input type="hidden" name="action" value="seed">
+        <button class="btn btn-outline-dark btn-sm" type="submit"><i class="fas fa-list mr-1"></i>Dodaj typowe czynności (bez interwałów)</button>
+      </form>
+      {% endif %}
+      <div class="small text-muted mb-3">Interwał możesz określić w miesiącach, kilometrach lub obu. Gdy obowiązują oba, przypomnienie uruchamia wcześniejszy termin. Nieznaną historię pozostaw pustą.</div>
+      {% for row in plan_rows %}
+      <form method="post" class="bg-white border rounded p-2 mb-2">{% csrf_token %}
+        <input type="hidden" name="item_id" value="{{row.item.pk}}">
+        <div class="form-row align-items-end">
+          <div class="col-12 col-md-4 mb-2"><label class="small mb-1">Czynność</label>
+            <input class="form-control form-control-sm" name="name" maxlength="160" required value="{{row.item.name}}"></div>
+          <div class="col-6 col-md-2 mb-2"><label class="small mb-1">Co miesięcy</label>
+            <input type="number" min="1" class="form-control form-control-sm" name="interval_months" value="{{row.item.interval_months|default_if_none:''}}"></div>
+          <div class="col-6 col-md-2 mb-2"><label class="small mb-1">Co km</label>
+            <input type="number" min="1" class="form-control form-control-sm" name="interval_km" value="{{row.item.interval_km|default_if_none:''}}"></div>
+          <div class="col-6 col-md-2 mb-2"><label class="small mb-1">Ostatnia data*</label>
+            <input type="date" class="form-control form-control-sm" name="initial_date" value="{{row.item.initial_date|date:'Y-m-d'}}"></div>
+          <div class="col-6 col-md-2 mb-2"><label class="small mb-1">Ostatni km*</label>
+            <input type="number" min="0" class="form-control form-control-sm" name="initial_mileage" value="{{row.item.initial_mileage|default_if_none:''}}"></div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center flex-wrap">
+          <div class="small text-muted">
+            <div class="mt-1">
+              {% include 'cars/maintenance_remaining.html' %}
+          </div>
+          </div>
+          <div class="btn-group btn-group-sm">
+            <button type="submit" name="action" value="save" class="btn btn-dark"><i class="fas fa-save mr-1"></i>Zapisz</button>
+            <button type="submit" name="action" value="delete" class="btn btn-outline-danger" formnovalidate onclick="return confirm('Usunąć czynność z planu?');"><i class="far fa-trash-alt"></i></button>
+          </div>
+        </div>
+      </form>
+      {% endfor %}
+      <div class="bg-white border rounded p-3 mt-3">
+        <div class="font-weight-bold small text-uppercase mb-2">Nowa czynność</div>
+        <form method="post">{% csrf_token %}
+          <input type="hidden" name="action" value="add">
+          <div class="form-row">
+            <div class="col-12 col-md-4 mb-2"><input name="name" maxlength="160" class="form-control form-control-sm" placeholder="Nazwa czynności" required></div>
+            <div class="col-6 col-md-2 mb-2"><input type="number" min="1" name="interval_months" class="form-control form-control-sm" placeholder="Miesiące"></div>
+            <div class="col-6 col-md-2 mb-2"><input type="number" min="1" name="interval_km" class="form-control form-control-sm" placeholder="Kilometry"></div>
+            <div class="col-6 col-md-2 mb-2"><input type="date" name="initial_date" class="form-control form-control-sm" title="Ostatnia znana data"></div>
+            <div class="col-6 col-md-2 mb-2"><input type="number" min="0" name="initial_mileage" class="form-control form-control-sm" placeholder="Ostatni km"></div>
+          </div>
+          <button type="submit" class="btn btn-dark btn-sm btn-block"><i class="fas fa-plus mr-1"></i>Dodaj do planu</button>
+        </form>
+      </div>
+      <div class="text-muted small mt-2">* Opcjonalna ręczna historia. Wykonanie powiązane z serwisem ma pierwszeństwo.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

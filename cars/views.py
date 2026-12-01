@@ -21,7 +21,8 @@ from pymysql import IntegrityError
 
 from cars import forms
 from cars.forms import CarForm, FuelFillForm, AddServiceForm, LinkForm, BaseLinkFormSet, InvoiceForm
-from cars.models import Car, Fuel, Service, SparePart, Invoice
+from cars.models import Car, Fuel, Service, SparePart, Invoice, MaintenanceItem, ServiceMaintenance
+from cars.service_plan import maintenance_rows
 from myproject.settings import BASE_DIR
 from django.core import serializers
 import xlwt
@@ -62,6 +63,10 @@ def cars_home(request):
 
         car.oc_expired = car.oc_expiry is not None and car.oc_expiry < today
         car.inspection_expired = car.inspection_expiry is not None and car.inspection_expiry < today
+        if not car.sold:
+            car.maintenance_alerts = [row for row in maintenance_rows(car, mileage=car.last_mileage, today=today)
+                                      if row['status'] in ('soon', 'overdue')]
+
     new_car_form = CarForm(request.POST)
     context = {
         'user_cars': user_cars,
@@ -188,6 +193,7 @@ def car_details(request, car_id):
         'total_km': total_km,
         'km_month_average': km_month_average,
         'stats_data': stats_data,
+        'maintenance_rows': maintenance_rows(car[0]) if car else [],
     }
     return render(request, 'cars/car_details.html', context)
 
@@ -319,50 +325,53 @@ def update_car_deadlines(request, car_id):
     ))
 
 
+@login_required
 def edit_parts_services(request, car_id, service_id):
-    service_instance = get_object_or_404(Service, pk=service_id)
-    car_id = car_id
-
-    LinkFormSet = formset_factory(LinkForm, formset=BaseLinkFormSet, extra=0, min_num=0)
-    # Get our existing link data for this user.  This is used as initial data.
-    user_links = SparePart.objects.filter(service_id=service_id)
-
-    link_data = [{'part_service': l_d.name, 'price': l_d.price, 'service': l_d.service}
-                 for l_d in user_links]
+    service_instance = get_object_or_404(Service, pk=service_id, car_id_id=car_id,
+                                         car_id__user=request.user)
+    user_links = SparePart.objects.filter(service_id=service_instance)
+    LinkFormSet = formset_factory(
+        LinkForm,
+        formset=BaseLinkFormSet,
+        extra=0 if user_links.exists() else 1,
+        min_num=0
+    )
+    link_data = [dict(part_service=part.name, price=part.price, service=part.service)
+                 for part in user_links]
+    maintenance_items = MaintenanceItem.objects.filter(car_id=car_id, active=True)
+    selected_ids = set(ServiceMaintenance.objects.filter(service=service_instance)
+                       .values_list('item_id', flat=True))
 
     if request.method == 'POST':
         link_formset = LinkFormSet(request.POST)
-        new_links = []
-
-        for link_form in link_formset:
-            if link_form.is_valid():
+        selected_ids = set(maintenance_items.filter(
+            pk__in=request.POST.getlist('maintenance_items')).values_list('pk', flat=True))
+        if link_formset.is_valid():
+            new_links = []
+            for link_form in link_formset:
                 anchor = link_form.cleaned_data.get('part_service')
-                url = link_form.cleaned_data.get('price')
+                price = link_form.cleaned_data.get('price')
                 service = link_form.cleaned_data.get('service')
-
-                if anchor and url:
-                    new_links.append(SparePart(service_id=service_instance, name=anchor, price=url, service=service))
-        try:
+                if anchor and price is not None:
+                    new_links.append(SparePart(service_id=service_instance, name=anchor,
+                                               price=price, service=service))
             with transaction.atomic():
                 SparePart.objects.filter(service_id=service_instance).delete()
                 SparePart.objects.bulk_create(new_links)
-                messages.success(request, 'Zmiany zapisane')
-
-        except IntegrityError:
-            messages.error(request, 'There was an error saving your profile.')
-            return redirect(reverse('profile-settings'))
-        return redirect('/cars/carDetails/{}#service'.format(car_id))
+                ServiceMaintenance.objects.filter(service=service_instance).delete()
+                ServiceMaintenance.objects.bulk_create([
+                    ServiceMaintenance(service=service_instance, item_id=item_id)
+                    for item_id in selected_ids
+                ])
+            messages.success(request, 'Zmiany zapisane')
+            return redirect('/cars/carDetails/{}#service'.format(car_id))
     else:
-
         link_formset = LinkFormSet(initial=link_data)
 
     context = {
-
-        'link_formset': link_formset,
-        'service_instance': service_instance,
-        'car_id': car_id
+        'link_formset': link_formset, 'service_instance': service_instance,
+        'car_id': car_id, 'maintenance_choices': [(item, item.pk in selected_ids) for item in maintenance_items]
     }
-
     return render(request, 'cars/editPartsServices.html', context)
 
 
@@ -513,3 +522,48 @@ def download_history(request, car_id):
     response = HttpResponse(byte_data.getvalue(), content_type='application/zip')
     response['Content-Disposition'] = f'attachment; filename=historia_serwisowa_{car_name}.zip'
     return response
+
+
+@login_required
+def maintenance_plan(request, car_id):
+    car = get_object_or_404(Car, pk=car_id, user=request.user, sold=False)
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        if action == 'seed':
+            names = ('Olej silnikowy', 'Filtr powietrza', 'Filtr kabinowy',
+                     'Świece zapłonowe', 'Płyn hamulcowy', 'Płyn chłodniczy',
+                     'Rozrząd', 'Pasek osprzętu', 'Olej skrzyni biegów')
+            for name in names:
+                MaintenanceItem.objects.get_or_create(car=car, name=name)
+        elif action in ('add', 'save'):
+            if action == 'save':
+                item = get_object_or_404(MaintenanceItem, pk=request.POST.get('item_id'), car=car)
+            else:
+                item = MaintenanceItem(car=car)
+            item.name = request.POST.get('name', '').strip()[:160]
+            try:
+                months = request.POST.get('interval_months', '').strip()
+                km = request.POST.get('interval_km', '').strip()
+                initial_date = request.POST.get('initial_date', '').strip()
+                initial_mileage = request.POST.get('initial_mileage', '').strip()
+                item.interval_months = int(months) if months else None
+                item.interval_km = int(km) if km else None
+                item.initial_date = date.fromisoformat(initial_date) if initial_date else None
+                item.initial_mileage = int(initial_mileage) if initial_mileage else None
+                if any(v is not None and v <= 0 for v in (item.interval_months, item.interval_km)):
+                    raise ValueError
+                if item.initial_mileage is not None and item.initial_mileage < 0:
+                    raise ValueError
+                if not item.name:
+                    raise ValueError
+                item.save()
+                messages.success(request, 'Plan zaktualizowany')
+            except (ValueError, OverflowError):
+                messages.error(request, 'Sprawdź nazwę, datę i dodatnie interwały.')
+        elif action == 'delete':
+            item = get_object_or_404(MaintenanceItem, pk=request.POST.get('item_id'), car=car)
+            item.delete()
+        return redirect('cars:maintenance_plan', car_id=car.pk)
+    return render(request, 'cars/maintenance_plan.html', {
+        'car': car, 'plan_rows': maintenance_rows(car)
+    })
