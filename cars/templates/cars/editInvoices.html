@@ -53,5 +53,9 @@
       <a href="{% url 'cars:car_details' car_id %}#service" class="btn btn-secondary btn-sm ">Wróć</a>
     </div>
 </div>
-
+<script>
+$('#add_invoice_button').on('click', function () {
+    $('#add_invoice').slideToggle(200);
+});
+</script>
 {% endblock %}
