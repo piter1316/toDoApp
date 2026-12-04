@@ -313,6 +313,21 @@ def meals(request, current=1):
         except ZeroDivisionError:
             extras_w_precent = 0
 
+        meal_ingredients_preview = []
+        if meal_obj:
+            for mi in meal_obj.mealingredient_set.all():
+                meal_ingredients_preview.append({
+                    'name': mi.ingredient_id.name,
+                    'quantity': int(mi.quantity) if float(mi.quantity).is_integer() else round(float(mi.quantity), 1),
+                })
+        extras_ingredients_preview = []
+        if extras_obj:
+            for mi in extras_obj.mealingredient_set.all():
+                extras_ingredients_preview.append({
+                    'name': mi.ingredient_id.name,
+                    'quantity': int(mi.quantity) if float(mi.quantity).is_integer() else round(float(mi.quantity), 1),
+                })
+
 
         cell_data = {
             'list_id': item.id,
@@ -338,7 +353,10 @@ def meals(request, current=1):
             'extras_t': int(extras_obj.total_fat) if extras_obj else None,
             'extras_w': int(extras_obj.total_carb) if extras_obj else None,
             'extras_short_expiry': extras_obj.has_short_expiry_flag if extras_obj else False,
-            'dropdown_options': all_meals_in_option_dict.get(item.meal_option, [])
+            'dropdown_options': all_meals_in_option_dict.get(item.meal_option, []),
+            'ingredients': meal_ingredients_preview,
+            'extras_ingredients': extras_ingredients_preview,
+            'extras_ingredients_script_id': f'extras_ingr_{item.id}',
         }
 
         # Makro posiłku głównego

@@ -74,8 +74,6 @@ $(document).ready(function(){
        $("#first_day option").each(function() {
         current_options.push(this.value);
     });
-    console.log(day_short)
-    console.log(date_short)
     switch(day_short){
     case 'PN':
       var to_append = $('<option>',{value: '2|'+ proper_date, text : "WTOREK "+ " | "+ proper_date})
@@ -213,7 +211,15 @@ $(document).ready(function(){
       modal_group.each(function () {
               $(this).attr("id", 'extrasModal_' + num_id);
          });
-
+      var rawExtrasIngredients = $('#extras_ingr_' + num_id).text();
+      var parsedExtrasIngredients = [];
+      if (rawExtrasIngredients) {
+        try {
+          parsedExtrasIngredients = JSON.parse(rawExtrasIngredients);
+        } catch (err) {
+          parsedExtrasIngredients = [];
+        }
+      }
 
 
       $('#extrasModalTitleSpan').text($('#clicked_position_meal_'+ num_id).val());
@@ -248,6 +254,8 @@ $(document).ready(function(){
         $('#current_change_div').fadeIn('fast');
         $('#add_extras_span').fadeOut('fast');
         $('#extras-empty-container').fadeOut('fast');
+        renderExtrasIngredients(parsedExtrasIngredients);
+
 
         }
       })
@@ -255,6 +263,35 @@ $(document).ready(function(){
 
 
     })
+
+
+    function renderExtrasIngredients(ingredients) {
+      const $box = $('#extras-ingredients-box');
+      const $list = $('#extras-ingredients-list');
+      $list.empty();
+      if (!Array.isArray(ingredients) || ingredients.length === 0) {
+        $box.hide();
+        return;
+      }
+
+      ingredients.forEach(function (ing) {
+        const $li = $('<li>', {
+          class: 'd-flex justify-content-between align-items-center py-1 border-bottom border-light'
+        });
+        const $name = $('<span>', {
+          class: 'text-dark text-truncate pr-2',
+          text: ing.name
+        });
+        const $qty = $('<span>', {
+          class: 'badge badge-light border text-nowrap',
+          text: ing.quantity + ' g'
+        });
+
+        $li.append($name, $qty);
+        $list.append($li);
+      });
+      $box.show();
+    }
 
     $('#extrasModal').on('hidden.bs.modal', function () {
       var base_url = $('#base_delete_url').val()
@@ -267,6 +304,7 @@ $(document).ready(function(){
       $('#current_extra_small').fadeOut('fast');
       $('#add_extras_span').fadeIn('fast');
       $('#extras-empty-container').fadeIn('fast');
+      renderExtrasIngredients([]);
 
 
 

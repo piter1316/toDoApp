@@ -465,6 +465,22 @@
                             </div>
 
                         </div>
+                        {% if meal_cell.ingredients %}
+                          <div class="mt-2 pt-2 border-top">
+                            <span class="text-muted font-weight-bold d-block mb-1" style="font-size:0.65rem; letter-spacing:.04em;">
+                              SKŁADNIKI ({{ meal_cell.ingredients|length }})
+                            </span>
+                            <ul class="list-unstyled mb-0" style="max-height: 130px; overflow-y: auto; font-size: 0.75rem;">
+                              {% for ing in meal_cell.ingredients %}
+                              <li class="d-flex justify-content-between align-items-center py-1 border-bottom border-light">
+                                <span class="text-dark text-truncate pr-2">{{ ing.name }}</span>
+                                <span class="badge badge-light border text-nowrap">{{ ing.quantity }} g</span>
+                              </li>
+                              {% endfor %}
+                            </ul>
+                          </div>
+                        {% endif %}
+
 
 
                           <hr class="dropdown-divider">
@@ -491,6 +507,9 @@
                   <input type="hidden" id="extras_fat_{{meal_cell.list_id}}" value="{{meal_cell.extras_t}}">
                   <input type="hidden" id="extras_carb_{{meal_cell.list_id}}" value="{{meal_cell.extras_w}}">
                   <input type="hidden" id="extras_total_macro_{{meal_cell.list_id}}" value="{{meal_cell.extras_total_macro}}">
+                  {% if meal_cell.extras_id %}
+                    {{ meal_cell.extras_ingredients|json_script:meal_cell.extras_ingredients_script_id }}
+                  {% endif %}
                 </span>
                 {% endif %}
                 </div>
@@ -686,6 +705,15 @@
                       <hr class="m-2 border-light">
 
                   {% endfor %}
+                <div id="extras-ingredients-box" class="mt-2 pt-2 border-top" style="display:none;">
+                  <span class="text-muted font-weight-bold d-block mb-1" style="font-size:0.65rem; letter-spacing:.04em;">
+                    SKŁADNIKI DODATKU
+                  </span>
+                  <ul id="extras-ingredients-list"
+                      class="list-unstyled mb-0"
+                      style="max-height: 130px; overflow-y: auto; font-size: 0.75rem;">
+                  </ul>
+                </div>
 
               </div>
 
