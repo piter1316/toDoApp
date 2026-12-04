@@ -159,6 +159,27 @@ def get_max_days(request, exclude_current=False):
     return min(counts) if counts else 0
 
 
+def format_ingredient_preview(mi):
+    if not mi or not getattr(mi, 'ingredient_id', None):
+        return None
+
+    qty = float(mi.quantity or 0)
+    grams = int(qty) if qty.is_integer() else round(qty, 1)
+    wpu = float(mi.ingredient_id.weight_per_unit or 0)
+
+    if wpu > 0:
+        units_val = qty / wpu
+        units = int(round(units_val)) if abs(units_val - round(units_val)) < 0.05 else round(units_val, 1)
+        label = f"{units} szt. ({grams} g)"
+    else:
+        label = f"{grams} g"
+
+    return {
+        'name': mi.ingredient_id.name,
+        'label': label,
+    }
+
+
 @login_required(login_url='/accounts/login')
 def meals(request, current=1):
     today_to_template = get_today().date()
@@ -316,17 +337,16 @@ def meals(request, current=1):
         meal_ingredients_preview = []
         if meal_obj:
             for mi in meal_obj.mealingredient_set.all():
-                meal_ingredients_preview.append({
-                    'name': mi.ingredient_id.name,
-                    'quantity': int(mi.quantity) if float(mi.quantity).is_integer() else round(float(mi.quantity), 1),
-                })
+                formatted = format_ingredient_preview(mi)
+                if formatted:
+                    meal_ingredients_preview.append(formatted)
+
         extras_ingredients_preview = []
         if extras_obj:
             for mi in extras_obj.mealingredient_set.all():
-                extras_ingredients_preview.append({
-                    'name': mi.ingredient_id.name,
-                    'quantity': int(mi.quantity) if float(mi.quantity).is_integer() else round(float(mi.quantity), 1),
-                })
+                formatted = format_ingredient_preview(mi)
+                if formatted:
+                    extras_ingredients_preview.append(formatted)
 
 
         cell_data = {

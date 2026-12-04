@@ -284,7 +284,7 @@ $(document).ready(function(){
         });
         const $qty = $('<span>', {
           class: 'badge badge-light border text-nowrap',
-          text: ing.quantity + ' g'
+          text: ing.label
         });
 
         $li.append($name, $qty);
