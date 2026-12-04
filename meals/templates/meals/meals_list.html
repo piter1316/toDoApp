@@ -466,20 +466,29 @@
 
                         </div>
                         {% if meal_cell.ingredients %}
-                          <div class="mt-2 pt-2 border-top">
-                            <span class="text-muted font-weight-bold d-block mb-1" style="font-size:0.65rem; letter-spacing:.04em;">
-                              SKŁADNIKI ({{ meal_cell.ingredients|length }})
-                            </span>
-                            <ul class="list-unstyled mb-0" style="max-height: 130px; overflow-y: auto; font-size: 0.75rem;">
-                              {% for ing in meal_cell.ingredients %}
-                              <li class="d-flex justify-content-between align-items-center py-1 border-bottom border-light">
-                                <span class="text-dark text-truncate pr-2">{{ ing.name }}</span>
-                                <span class="badge badge-light border text-nowrap">{{ ing.quantity }} g</span>
-                              </li>
-                              {% endfor %}
-                            </ul>
-                          </div>
-                        {% endif %}
+<div class="mt-2 pt-2 border-top">
+  <button type="button"
+          class="btn btn-sm btn-light btn-block d-flex justify-content-between align-items-center toggle-meal-ingredients py-1 px-2 border"
+          data-target="#mealIngredientsCollapse_{{meal_cell.list_id}}"
+          aria-expanded="false">
+    <span class="font-weight-bold text-dark" style="font-size: 0.72rem;">
+      SKŁADNIKI ({{ meal_cell.ingredients|length }})
+    </span>
+    <i class="fas fa-chevron-down text-muted" style="font-size: 0.7rem;"></i>
+  </button>
+
+  <div class="collapse mt-1" id="mealIngredientsCollapse_{{meal_cell.list_id}}">
+    <ul class="list-unstyled mb-0" style="max-height: 130px; overflow-y: auto; font-size: 0.75rem;">
+      {% for ing in meal_cell.ingredients %}
+      <li class="d-flex justify-content-between align-items-center py-1 border-bottom border-light">
+        <span class="text-dark text-truncate pr-2">{{ ing.name }}</span>
+        <span class="badge badge-light border text-nowrap">{{ ing.quantity }} g</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}
 
 
 

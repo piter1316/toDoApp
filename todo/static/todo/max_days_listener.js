@@ -758,4 +758,19 @@ $(document).on('shown.bs.modal', '#extrasModal', function () {
     initMealSelects(this);
 });
 
+$('body').on('click', '.toggle-meal-ingredients', function (e) {
+  e.preventDefault();
+  e.stopPropagation();
+
+  const targetSelector = $(this).attr('data-target');
+  const $target = $(targetSelector);
+  const $icon = $(this).find('i');
+
+  $target.collapse('toggle');
+
+  const isExpanded = !$target.hasClass('show');
+  $(this).attr('aria-expanded', isExpanded);
+  $icon.toggleClass('fa-chevron-down fa-chevron-up');
+});
+
 
