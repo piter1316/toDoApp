@@ -255,6 +255,34 @@
                   </div>
                 </div>
               </div>
+              <div class="col-12 col-xl-6 mb-3">
+                <div class="card shadow-sm home-card">
+                  <div class="card-header-modern d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center">
+                      <i class="fas fa-film mr-2 text-secondary" style="font-size: 1.25rem; opacity: 0.7;"></i>
+                      <h6 class="mb-0 font-weight-bold text-uppercase text-muted" style="letter-spacing: .05em; font-size: 0.75rem;">Kinomaniak</h6>
+                    </div>
+                    <a href="{% url 'kinomaniak:home' %}" class="btn btn-outline-secondary btn-sm py-0" style="font-size: 0.7rem;">PRZEJDŹ</a>
+                  </div>
+                  <div class="card-body py-2">
+                    {% if last_session %}
+                      <div class="text-muted small mb-1" style="font-size: 0.65rem;">Ostatni seans · {{ last_session.watched_at|date:"d.m.Y H:i" }}</div>
+                      {% for entry in last_session.entries.all %}
+                        <div class="d-flex justify-content-between align-items-center small py-1 {% if not forloop.last %}border-bottom{% endif %}" style="border-color: #f1f1f1 !important;">
+                          <span class="text-dark font-weight-bold pr-2">
+                            {{ entry.media.title }}{% if entry.episode %} <span class="font-weight-normal text-muted">S{{ entry.episode.season.season_number|stringformat:"02d" }}E{{ entry.episode.episode_number|stringformat:"02d" }}</span>{% endif %}
+                          </span>
+                          <span class="macro-badge">{{ entry.watched_minutes|default:"—" }} min</span>
+                        </div>
+                      {% empty %}
+                        <div class="text-muted small italic">Brak pozycji w seansie</div>
+                      {% endfor %}
+                    {% else %}
+                      <div class="text-muted small italic">Brak seansów</div>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
 
             </div><!-- /inner-row -->
           </div><!-- /col-8 -->

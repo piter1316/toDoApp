@@ -18,6 +18,7 @@ from gunsafe.models import Weapon, AmmoSafe
 from budget.models import Expense
 from .forms import TodoForm
 from .models import Todo, TodoTodostep, ToDoMain
+from kinomaniak.models import ViewingSession
 
 
 def get_all_to_do(user):
@@ -259,6 +260,11 @@ def home(request):
 
         # budget data
         last_expense = Expense.objects.filter(user=request.user).last()
+        last_session = (
+            ViewingSession.objects.filter(user=request.user)
+            .prefetch_related("entries__media", "entries__episode__season")
+            .first()
+        )
 
         distinct_meals = []
         for meal in meals:
@@ -291,6 +297,7 @@ def home(request):
             'weapons_count': weapons.count(),
             'last_expense': last_expense,
             'total_ammo_qty': total_ammo_qty,
+            'last_session': last_session,
         }
     else:
         context = {}
