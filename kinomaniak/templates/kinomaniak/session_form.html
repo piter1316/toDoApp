@@ -1,0 +1,78 @@
+{% extends "todo/base.html" %}
+{% block body %}
+<style>
+  #id_episodes {
+    list-style: none;
+    padding-left: 0;
+    margin-bottom: 0;
+  }
+  #id_episodes li {
+    margin-bottom: 6px;
+  }
+  #id_episodes li:last-child {
+    margin-bottom: 0;
+  }
+  #id_episodes label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 0;
+    cursor: pointer;
+    font-weight: normal;
+  }
+  #id_episodes input[type="checkbox"] {
+    margin: 0;
+    flex-shrink: 0;
+  }
+</style>
+
+<div class="container kino-shell mt-3 mb-5">
+    {% include "kinomaniak/_nav.html" %}
+    <h2 class="font-weight-bold mb-2">Dodaj seans: {{ media.title }}</h2>
+
+    <form method="post" class="card kino-card">
+        {% csrf_token %}
+        <div class="card-body p-2">
+            <div class="form-group">
+                <label class="font-weight-medium">{{ form.watched_at.label }}</label>
+                {{ form.watched_at }}
+                {% for error in form.watched_at.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+            </div>
+
+            {% if media.media_type == "movie" %}
+                <div class="form-group">
+                    <label class="font-weight-medium">{{ form.watched_minutes.label }}</label>
+                    {{ form.watched_minutes }}
+                    <small class="form-text text-muted">
+                        Zostaw puste, aby użyć czasu trwania filmu z TMDB ({{ media.runtime_minutes|default:"brak danych" }} min).
+                    </small>
+                    {% for error in form.watched_minutes.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+            {% else %}
+                <div class="form-group">
+                    <label class="font-weight-medium">{{ form.episodes.label }}</label>
+                    {% if form.episodes.field.queryset %}
+                        <div class="border rounded p-2 bg-light" style="max-height: 320px; overflow-y: auto;">
+                            {{ form.episodes }}
+                        </div>
+                    {% else %}
+                        <div class="alert alert-warning mb-0">Ten serial nie ma zaimportowanych odcinków. Odśwież dane z TMDB.</div>
+                    {% endif %}
+                    {% for error in form.episodes.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label class="font-weight-medium">{{ form.note.label }}</label>
+                {{ form.note }}
+            </div>
+
+            <div class="d-flex pt-2">
+                <button class="btn btn-success mr-2">Zapisz seans</button>
+                <a href="{% url 'kinomaniak:media_detail' media.pk %}" class="btn btn-outline-secondary">Anuluj</a>
+            </div>
+        </div>
+    </form>
+    <p class="small text-muted mt-2">Czas odcinków jest domyślnie pobierany z TMDB. Każdy wpis można później skorygować w historii.</p>
+</div>
+{% endblock %}

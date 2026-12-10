@@ -1,0 +1,76 @@
+{% extends "todo/base.html" %}
+{% block body %}
+<div class="container kino-shell mt-3 mb-5">
+    <h2 class="mb-3 font-weight-bold">Kinomaniak</h2>
+    {% include "kinomaniak/_nav.html" %}
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="row">
+        <div class="col-6 col-lg-3 mb-3">
+            <div class="card kino-card h-100"><div class="card-body p-2">
+                <small class="text-muted d-block">Dzisiaj</small>
+                <div class="font-weight-bold text-dark">{{ today_minutes }} min</div>
+                <div class="small text-muted">
+                    {{ today_hours }} godz.{% if today_days %} · {{ today_days }} dni{% endif %}
+                </div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg-3 mb-3">
+            <div class="card kino-card h-100"><div class="card-body p-2">
+                <small class="text-muted d-block">Ten miesiąc</small>
+                <div class="font-weight-bold text-dark">{{ month_minutes }} min</div>
+                <div class="small text-muted">
+                    {{ month_hours }} godz.{% if month_days %} · {{ month_days }} dni{% endif %}
+                </div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg-3 mb-3">
+            <div class="card kino-card h-100"><div class="card-body p-2">
+                <small class="text-muted d-block">W bibliotece</small>
+                <div class="font-weight-bold text-dark">{{ media_count }}</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg-3 mb-3">
+            <div class="card kino-card h-100"><div class="card-body p-2">
+                <small class="text-muted d-block">W trakcie</small>
+                <div class="font-weight-bold text-dark">{{ watching_count }}</div>
+            </div></div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mt-2 mb-2">
+        <h4 class="font-weight-bold mb-0">Ostatnie seanse</h4>
+        <a href="{% url 'kinomaniak:history' %}" class="text-dark font-weight-bold small">Cała historia</a>
+    </div>
+
+    {% for session in latest_sessions %}
+        <div class="card kino-card mb-2">
+            <div class="card-header py-2">
+                {{ session.watched_at|date:"d.m.Y H:i" }}
+            </div>
+            <div class="card-body py-2">
+                {% for entry in session.entries.all %}
+                    <div class="d-flex justify-content-between">
+                        <span>
+                            {{ entry.media.title }}
+                            {% if entry.episode %}
+                                — S{{ entry.episode.season.season_number }}E{{ entry.episode.episode_number }}
+                            {% endif %}
+                        </span>
+                        <strong>{{ entry.watched_minutes|default:"—" }} min</strong>
+                    </div>
+                {% empty %}
+                    <span class="text-muted">Brak pozycji w seansie.</span>
+                {% endfor %}
+            </div>
+        </div>
+    {% empty %}
+        <div class="alert alert-light border">Nie ma jeszcze żadnych seansów.</div>
+    {% endfor %}
+</div>
+{% endblock %}

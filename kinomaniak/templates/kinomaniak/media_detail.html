@@ -1,0 +1,108 @@
+{% extends "todo/base.html" %}
+{% block body %}
+<div class="container mt-3">
+    {% include "kinomaniak/_nav.html" %}
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="row">
+        <div class="col-4 col-md-3">
+            {% if media.poster_path %}
+                <img src="https://image.tmdb.org/t/p/w500{{ media.poster_path }}" class="img-fluid rounded shadow-sm" alt="{{ media.title }}">
+            {% endif %}
+        </div>
+        <div class="col-8 col-md-9">
+            <h2>{{ media.title }}</h2>
+            <div class="text-muted mb-2">
+                {% if media.media_type == "movie" %}Film{% else %}Serial{% endif %}
+                {% if media.year %} · {{ media.year }}{% endif %}
+                {% if media.runtime_minutes %} · {{ media.runtime_minutes }} min{% endif %}
+                {% if media.tmdb_vote_average %} · TMDB {{ media.tmdb_vote_average }}/10{% endif %}
+            </div>
+<!--            <p>{{ media.overview }}</p>-->
+            <div class="small mb-2">
+                {% for genre in media.genres.all %}<span class="badge badge-secondary">{{ genre.name }}</span> {% endfor %}
+            </div>
+
+        </div>
+    </div>
+
+    {% if media.media_type == "tv" %}
+        <div class="mt-4">
+            <h4>Postęp serialu: {{ progress_count }} / {{ total_episodes }} odc.</h4>
+            <div class="progress mb-3" style="height: 10px;">
+                <div class="progress-bar bg-dark" role="progressbar" style="width: {{ progress_percent }}%;"></div>
+            </div>
+
+        </div>
+    {% endif %}
+    <a href="{% url 'kinomaniak:session_add' media.pk %}" class="btn btn-dark btn-sm btn-block mt-1">Dodaj seans</a>
+
+    <div class="card mt-3">
+        <div class="card-header">Twoje ustawienia</div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                <div class="form-row">
+                    <div class="form-group col-md-4">
+                        <label>Status</label>{{ form.status }}
+                    </div>
+                    <div class="form-group col-md-3">
+                        <label>Ocena 1–10</label>{{ form.personal_rating }}
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Notatki</label>{{ form.notes }}
+                </div>
+                <button class="btn btn-dark btn-sm btn-block">Zapisz</button>
+            </form>
+        </div>
+    </div>
+
+    {% if media.media_type == "tv" %}
+        <h4 class="mt-4">Sezony i odcinki</h4>
+        {% for season in media.seasons.all %}
+            <div class="card mb-2">
+                <div class="card-header">
+                    Sezon {{ season.season_number }} — {{ season.name }}
+                    <span class="text-muted small">({{ season.episodes.count }} odc.)</span>
+                </div>
+                <div class="list-group list-group-flush">
+                    {% for episode in season.episodes.all %}
+                        <div class="list-group-item py-2 d-flex justify-content-between align-items-center">
+                            <span>
+                                S{{ season.season_number|stringformat:"02d" }}E{{ episode.episode_number|stringformat:"02d" }}
+                                — {{ episode.name }}
+                                {% if episode.runtime_minutes %}<small class="text-muted">({{ episode.runtime_minutes }} min)</small>{% endif %}
+                            </span>
+                            {% if episode.id in watched_episode_ids %}
+                                <span class="badge badge-success">Obejrzany</span>
+                            {% else %}
+                                <span class="badge badge-light">Nieobejrzany</span>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% empty %}
+            <div class="alert alert-secondary">Brak zaimportowanych sezonów.</div>
+        {% endfor %}
+    {% endif %}
+
+    <h4 class="mt-4">Ostatnie oglądanie</h4>
+    {% for entry in recent_entries %}
+        <div class="d-flex justify-content-between border-bottom py-2">
+            <span>
+                {{ entry.session.watched_at|date:"d.m.Y H:i" }} —
+                {% if entry.episode %}S{{ entry.episode.season.season_number }}E{{ entry.episode.episode_number }}{% else %}Film{% endif %}
+            </span>
+            <span>{{ entry.watched_minutes|default:"—" }} min</span>
+        </div>
+    {% empty %}
+        <p class="text-muted">Brak historii oglądania.</p>
+    {% endfor %}
+</div>
+{% endblock %}

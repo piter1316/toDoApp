@@ -1,0 +1,64 @@
+{% extends "todo/base.html" %}
+{% block body %}
+<style>
+  .kino-link {
+    color: #0f172a;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .kino-link:hover {
+    color: #2563eb;
+    text-decoration: none;
+  }
+</style>
+
+<div class="container kino-shell mt-3 mb-5">
+    <h2 class="font-weight-bold mb-2">Historia seansów</h2>
+    {% include "kinomaniak/_nav.html" %}
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    {% for session in sessions %}
+        <div class="card kino-card mb-3">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center py-2 px-3">
+                <span class="font-weight-bold text-dark">{{ session.watched_at|date:"d.m.Y H:i" }}</span>
+                <form method="post" action="{% url 'kinomaniak:session_delete' session.pk %}" onsubmit="return confirm('Usunąć cały seans?');" class="mb-0">
+                    {% csrf_token %}
+                    <button class="btn btn-sm btn-outline-danger">Usuń seans</button>
+                </form>
+            </div>
+            <div class="card-body py-2 px-3">
+                {% for entry in session.entries.all %}
+                    <div class="d-flex justify-content-between align-items-center {% if not forloop.last %}border-bottom{% endif %} py-2">
+                        <div class="pr-2">
+                            <a href="{% url 'kinomaniak:media_detail' entry.media.pk %}" class="kino-link">{{ entry.media.title }}</a>
+                            {% if entry.episode %}
+                                <span class="text-muted small ml-1">S{{ entry.episode.season.season_number|stringformat:"02d" }}E{{ entry.episode.episode_number|stringformat:"02d" }} — {{ entry.episode.name }}</span>
+                            {% endif %}
+                            {% if not entry.completed %}
+                                <span class="badge badge-warning ml-1">Nieukończony</span>
+                            {% endif %}
+                        </div>
+                        <div class="text-nowrap d-flex align-items-center">
+                            <span class="font-weight-bold text-dark mr-2">{{ entry.watched_minutes|default:"—" }} min</span>
+                            <a href="{% url 'kinomaniak:entry_edit' entry.pk %}" class="btn btn-sm btn-outline-secondary">Edytuj</a>
+                        </div>
+                    </div>
+                {% empty %}
+                    <p class="text-muted mb-0 py-2">Brak pozycji.</p>
+                {% endfor %}
+                {% if session.note %}
+                    <div class="small text-muted bg-light rounded p-2 mt-2 mb-1">{{ session.note }}</div>
+                {% endif %}
+            </div>
+        </div>
+    {% empty %}
+        <div class="alert alert-light border">Nie ma jeszcze zapisanych seansów.</div>
+    {% endfor %}
+</div>
+{% endblock %}
+```[cite: 8]

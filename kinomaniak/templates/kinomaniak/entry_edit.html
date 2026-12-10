@@ -1,0 +1,32 @@
+{% extends "todo/base.html" %}
+{% block body %}
+<div class="container mt-3">
+    {% include "kinomaniak/_nav.html" %}
+    <h2>Edytuj wpis seansu</h2>
+    <p>
+        <strong>{{ entry.media.title }}</strong>
+        {% if entry.episode %} — S{{ entry.episode.season.season_number }}E{{ entry.episode.episode_number }}{% endif %}
+        <span class="text-muted">· {{ entry.session.watched_at|date:"d.m.Y H:i" }}</span>
+    </p>
+
+    <form method="post" class="card">
+        {% csrf_token %}
+        <div class="card-body">
+            <div class="form-group">
+                <label>Czas oglądania (minuty)</label>
+                {{ form.watched_minutes }}
+                {% for error in form.watched_minutes.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="form-group form-check">
+                {{ form.completed }}
+                <label class="form-check-label">Ukończony film / odcinek</label>
+            </div>
+            <div class="form-group">
+                <label>Notatka</label>{{ form.note }}
+            </div>
+            <button class="btn btn-primary">Zapisz</button>
+            <a href="{% url 'kinomaniak:history' %}" class="btn btn-secondary">Wróć</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

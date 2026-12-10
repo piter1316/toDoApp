@@ -1,0 +1,118 @@
+<style>
+  .kino-shell { max-width: 1140px; }
+  .kino-nav-wrap {
+    position: relative;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 6px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  }
+  .kino-nav-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 28px), transparent 100%);
+    padding-right: 18px;
+  }
+  .kino-nav-scroll::-webkit-scrollbar {
+    display: none;
+  }
+  .kino-nav {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 4px;
+    width: max-content;
+    min-width: 100%;
+  }
+  .kino-nav .nav-link {
+    color: #334155;
+    font-weight: 500;
+    font-size: 0.875rem;
+    line-height: 1.2;
+    border-radius: 8px;
+    padding: 8px 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .kino-nav .nav-link:hover {
+    background-color: #f1f5f9;
+    color: #0f172a;
+  }
+  .kino-nav .nav-link.active {
+    background-color: #0f172a;
+    color: #ffffff;
+  }
+  .kino-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .kino-card-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+  }
+  .kino-poster {
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    width: 100%;
+    border-top-left-radius: 14px;
+    border-top-right-radius: 14px;
+    background: #f1f5f9;
+  }
+  .kino-poster-placeholder {
+    aspect-ratio: 2 / 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 0.85rem;
+    border-top-left-radius: 14px;
+    border-top-right-radius: 14px;
+  }
+</style>
+
+{% url 'kinomaniak:home' as url_home %}
+{% url 'kinomaniak:library' as url_library %}
+{% url 'kinomaniak:watchlist' as url_watchlist %}
+{% url 'kinomaniak:watching' as url_watching %}
+{% url 'kinomaniak:completed' as url_completed %}
+{% url 'kinomaniak:history' as url_history %}
+{% url 'kinomaniak:statistics' as url_statistics %}
+{% url 'kinomaniak:tmdb_search' as url_tmdb_search %}
+
+<div class="kino-nav-wrap mb-4">
+    <div class="kino-nav-scroll" id="kinoNavScroll">
+        <nav class="nav nav-pills kino-nav">
+            <a class="nav-link {% if request.path == url_home %}active{% endif %}" href="{{ url_home }}">Start</a>
+            <a class="nav-link {% if request.path == url_library %}active{% endif %}" href="{{ url_library }}">Biblioteka</a>
+            <a class="nav-link {% if request.path == url_watchlist %}active{% endif %}" href="{{ url_watchlist }}">Do obejrzenia</a>
+            <a class="nav-link {% if request.path == url_watching %}active{% endif %}" href="{{ url_watching }}">W trakcie</a>
+            <a class="nav-link {% if request.path == url_completed %}active{% endif %}" href="{{ url_completed }}">Obejrzane</a>
+            <a class="nav-link {% if request.path == url_history %}active{% endif %}" href="{{ url_history }}">Historia</a>
+            <a class="nav-link {% if request.path == url_statistics %}active{% endif %}" href="{{ url_statistics }}">Statystyki</a>
+            <a class="nav-link {% if request.path == url_tmdb_search %}active{% endif %}" href="{{ url_tmdb_search }}">Dodaj z TMDB</a>
+        </nav>
+    </div>
+</div>
+
+<script>
+(function () {
+  const scrollBox = document.getElementById("kinoNavScroll");
+  if (!scrollBox) return;
+  const activeLink = scrollBox.querySelector(".nav-link.active");
+  if (!activeLink) return;
+
+  const targetLeft =
+    activeLink.offsetLeft - (scrollBox.clientWidth - activeLink.offsetWidth) / 2;
+  scrollBox.scrollTo({
+    left: Math.max(0, targetLeft),
+    behavior: "instant"
+  });
+})();
+</script>

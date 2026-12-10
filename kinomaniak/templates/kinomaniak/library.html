@@ -1,0 +1,223 @@
+{% extends "todo/base.html" %}
+{% block body %}
+<style>
+  @media (max-width: 767.98px) {
+    .kino-compact-card {
+      flex-direction: row !important;
+      align-items: stretch;
+    }
+    .kino-compact-card .kino-poster,
+    .kino-compact-card .kino-poster-placeholder {
+      width: 92px;
+      min-width: 92px;
+      height: auto;
+      aspect-ratio: auto;
+      border-top-right-radius: 0;
+      border-bottom-left-radius: 14px;
+    }
+    .kino-compact-card .card-body {
+      flex: 1 1 auto;
+    }
+  }
+</style>
+
+<div class="container kino-shell mt-3 mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="mb-0 font-weight-bold">
+            {% if "/do-obejrzenia" in request.path %}Do obejrzenia
+            {% elif "/w-trakcie" in request.path %}W trakcie
+            {% elif "/obejrzane" in request.path %}Obejrzane
+            {% else %}Biblioteka{% endif %}
+        </h2>
+        <a href="{% url 'kinomaniak:tmdb_search' %}" class="btn btn-sm btn-dark">+ Dodaj z TMDB</a>
+    </div>
+    {% include "kinomaniak/_nav.html" %}
+
+    <div class="card kino-card mb-4">
+        <div class="card-body p-2">
+            <div class="form-row align-items-center" id="liveFilterForm">
+                <div class="col-12 col-md-7 mb-2 mb-md-0">
+                    <input
+                        type="search"
+                        id="liveSearchInput"
+                        value="{{ query }}"
+                        class="form-control"
+                        placeholder="Wpisz tytuł, aby wyszukać na żywo..."
+                        autocomplete="off"
+                    >
+                </div>
+                <div class="col-8 col-md-3 mb-2 mb-md-0">
+                    <select id="liveTypeSelect" class="form-control">
+                        <option value="">Filmy i seriale</option>
+                        <option value="movie" {% if selected_type == "movie" %}selected{% endif %}>Filmy</option>
+                        <option value="tv" {% if selected_type == "tv" %}selected{% endif %}>Seriale</option>
+                    </select>
+                </div>
+                <div class="col-4 col-md-2">
+                    <button type="button" id="clearFiltersBtn" class="btn btn-outline-dark btn-block">Wyczyść</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row" id="mediaGrid">
+        {% for media in media_list %}
+            <div class="col-12 col-md-4 col-lg-3 mb-3">
+                <div class="card kino-card kino-card-hover h-100 kino-compact-card d-flex flex-column">
+                    {% if media.poster_path %}
+                        <a href="{% url 'kinomaniak:media_detail' media.pk %}" class="d-flex">
+                            <img src="https://image.tmdb.org/t/p/w342{{ media.poster_path }}" class="kino-poster" alt="{{ media.title }}">
+                        </a>
+                    {% else %}
+                        <a href="{% url 'kinomaniak:media_detail' media.pk %}" class="kino-poster-placeholder text-decoration-none">
+                            Brak okładki
+                        </a>
+                    {% endif %}
+                    <div class="card-body p-2 d-flex flex-column">
+                        <a href="{% url 'kinomaniak:media_detail' media.pk %}" class="font-weight-bold text-dark mb-1">
+                            {{ media.title }}
+                        </a>
+                        <div class="small text-muted mb-2">
+                            {% if media.media_type == "movie" %}Film{% else %}Serial{% endif %}
+                            {% if media.year %} · {{ media.year }}{% endif %}
+                        </div>
+
+                        {% if media.media_type == "tv" and media.total_episodes %}
+                            <div class="mb-2">
+                                <div class="d-flex justify-content-between small text-muted mb-1">
+                                    <span>Postęp</span>
+                                    <span>{{ media.progress_count }} / {{ media.total_episodes }} odc. ({{ media.progress_percent }}%)</span>
+                                </div>
+                                <div class="progress" style="height: 6px;">
+                                    <div class="progress-bar bg-dark" role="progressbar" style="width: {{ media.progress_percent }}%;"></div>
+                                </div>
+                            </div>
+                        {% endif %}
+
+                        <div class="mt-auto d-flex justify-content-between align-items-center">
+                            <span class="badge badge-light border">{{ media.get_status_display }}</span>
+                            {% if media.personal_rating %}
+                                <span class="small font-weight-bold text-dark">{{ media.personal_rating }}/10</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12">
+                <div class="alert alert-light border">
+                    Brak tytułów. <a href="{% url 'kinomaniak:tmdb_search' %}" class="text-dark font-weight-bold">Dodaj pierwszy z TMDB</a>.
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+(function () {
+  const inputEl = document.getElementById("liveSearchInput");
+  const typeEl = document.getElementById("liveTypeSelect");
+  const clearBtn = document.getElementById("clearFiltersBtn");
+  const gridEl = document.getElementById("mediaGrid");
+  const apiUrl = "{% url 'kinomaniak:api_library_search' %}";
+
+  const currentStatus = "{% if '/do-obejrzenia' in request.path %}watchlist{% elif '/w-trakcie' in request.path %}watching{% elif '/obejrzane' in request.path %}completed{% endif %}";
+  let debounceTimer = null;
+  let activeController = null;
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function renderCards(items) {
+    if (!items.length) {
+      gridEl.innerHTML =
+        '<div class="col-12"><div class="alert alert-light border">Brak pasujących tytułów.</div></div>';
+      return;
+    }
+
+    gridEl.innerHTML = items.map(function (item) {
+      const posterHtml = item.poster_url
+        ? '<a href="' + item.url + '" class="d-flex"><img src="' + item.poster_url + '" class="kino-poster" alt="' + escapeHtml(item.title) + '"></a>'
+        : '<a href="' + item.url + '" class="kino-poster-placeholder text-decoration-none">Brak okładki</a>';
+
+      const yearPart = item.year ? " · " + item.year : "";
+      const ratingHtml = item.rating
+        ? '<span class="small font-weight-bold text-dark">' + item.rating + '/10</span>'
+        : "";
+
+      let progressHtml = "";
+      if (item.media_type === "tv" && item.total_episodes) {
+        progressHtml =
+          '<div class="mb-2">' +
+            '<div class="d-flex justify-content-between small text-muted mb-1">' +
+              '<span>Postęp</span>' +
+              '<span>' + item.progress_count + ' / ' + item.total_episodes + ' odc. (' + item.progress_percent + '%)</span>' +
+            '</div>' +
+            '<div class="progress" style="height: 6px;">' +
+              '<div class="progress-bar bg-dark" role="progressbar" style="width: ' + item.progress_percent + '%;"></div>' +
+            '</div>' +
+          '</div>';
+      }
+
+      return (
+        '<div class="col-12 col-md-4 col-lg-3 mb-3">' +
+          '<div class="card kino-card kino-card-hover h-100 kino-compact-card d-flex flex-column">' +
+            posterHtml +
+            '<div class="card-body p-2 d-flex flex-column">' +
+              '<a href="' + item.url + '" class="font-weight-bold text-dark mb-1">' + escapeHtml(item.title) + '</a>' +
+              '<div class="small text-muted mb-2">' + escapeHtml(item.media_type_label) + yearPart + '</div>' +
+              progressHtml +
+              '<div class="mt-auto d-flex justify-content-between align-items-center">' +
+                '<span class="badge badge-light border">' + escapeHtml(item.status_label) + '</span>' +
+                ratingHtml +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join("");
+  }
+
+  function runLiveSearch() {
+    if (activeController) {
+      activeController.abort();
+    }
+    activeController = new AbortController();
+
+    const params = new URLSearchParams();
+    const q = inputEl.value.trim();
+    const type = typeEl.value;
+    if (q) params.set("q", q);
+    if (type) params.set("type", type);
+    if (currentStatus) params.set("status", currentStatus);
+
+    fetch(apiUrl + "?" + params.toString(), { signal: activeController.signal })
+      .then(function (resp) { return resp.json(); })
+      .then(function (data) { renderCards(data.results || []); })
+      .catch(function (err) {
+        if (err.name !== "AbortError") {
+          console.error("Błąd wyszukiwania:", err);
+        }
+      });
+  }
+
+  inputEl.addEventListener("input", function () {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(runLiveSearch, 200);
+  });
+
+  typeEl.addEventListener("change", runLiveSearch);
+
+  clearBtn.addEventListener("click", function () {
+    inputEl.value = "";
+    typeEl.value = "";
+    runLiveSearch();
+  });
+})();
+</script>
+{% endblock %}

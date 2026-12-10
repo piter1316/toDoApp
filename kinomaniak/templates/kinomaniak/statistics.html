@@ -1,0 +1,98 @@
+{% extends "todo/base.html" %}
+{% block body %}
+<div class="container kino-shell mt-3 mb-5">
+    <h2 class="font-weight-bold mb-2">Statystyki oglądania</h2>
+    {% include "kinomaniak/_nav.html" %}
+
+    <div class="row">
+        <div class="col-6 col-md-4 mb-3">
+            <div class="card kino-card h-100"><div class="card-body p-2">
+                <small class="text-muted d-block">Łączny czas</small>
+                <div class="font-weight-bold text-dark">{{ total_minutes }} min</div>
+                <div class="small text-muted">
+                    {{ total_hours }} godz.{% if total_days %} · {{ total_days }} dni{% endif %}
+                </div>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-4 mb-3">
+            <div class="card kino-card h-100"><div class="card-body p-2">
+                <small class="text-muted d-block">Ten miesiąc</small>
+                <div class="font-weight-bold text-dark">{{ this_month_minutes }} min</div>
+                <div class="small text-muted">
+                    {{ month_hours }} godz.{% if month_days %} · {{ month_days }} dni{% endif %}
+                </div>
+            </div></div>
+        </div>
+        <div class="col-12 col-md-4 mb-3">
+            <div class="card kino-card h-100"><div class="card-body p-2">
+                <small class="text-muted d-block">Najdłuższy seans</small>
+                {% if longest_session_minutes is not None %}
+                    <div class="font-weight-bold text-dark">{{ longest_session_minutes }} min</div>
+                    <div class="small text-muted">{{ longest_session_hours }} godz.</div>
+                {% else %}
+                    <div class="font-weight-bold text-dark">—</div>
+                {% endif %}
+            </div></div>
+        </div>
+    </div>
+
+    <h4 class="font-weight-bold">Rekordy</h4>
+    <div class="card kino-card mb-3">
+        <div class="card-body p-2">
+            <p class="mb-1"><strong>Najdłuższy dzień:</strong>
+                {% if longest_day %}{{ longest_day.day|date:"d.m.Y" }} — {{ longest_day.minutes }} min{% else %}—{% endif %}
+            </p>
+            <p class="mb-0"><strong>Najwięcej odcinków jednego dnia:</strong>
+                {% if most_episodes_day %}{{ most_episodes_day.day|date:"d.m.Y" }} — {{ most_episodes_day.episodes_count }}{% else %}—{% endif %}
+            </p>
+        </div>
+    </div>
+
+    <h4 class="font-weight-bold">Ostatnie 30 dni</h4>
+    <div class="table-responsive mb-4">
+        <table class="table table-sm table-striped">
+            <thead class="thead-dark"><tr><th>Data</th><th>Czas</th><th>Pozycje</th><th>Odcinki</th></tr></thead>
+            <tbody>
+                {% for row in daily_recent %}
+                    <tr>
+                        <td>{{ row.day|date:"d.m.Y" }}</td>
+                        <td>{{ row.minutes }} min</td>
+                        <td>{{ row.entries_count }}</td>
+                        <td>{{ row.episodes_count }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4">Brak danych.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <h4 class="font-weight-bold">Tygodnie</h4>
+    <div class="table-responsive mb-4">
+        <table class="table table-sm table-striped">
+            <thead class="thead-dark"><tr><th>Tydzień od</th><th>Czas</th><th>Pozycje</th></tr></thead>
+            <tbody>
+                {% for row in weekly %}
+                    <tr><td>{{ row.period|date:"d.m.Y" }}</td><td>{{ row.minutes }} min</td><td>{{ row.entries_count }}</td></tr>
+                {% empty %}
+                    <tr><td colspan="3">Brak danych.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <h4 class="font-weight-bold">Miesiące</h4>
+    <div class="table-responsive">
+        <table class="table table-sm table-striped">
+            <thead class="thead-dark"><tr><th>Miesiąc</th><th>Czas</th><th>Pozycje</th></tr></thead>
+            <tbody>
+                {% for row in monthly %}
+                    <tr><td>{{ row.period|date:"m.Y" }}</td><td>{{ row.minutes }} min</td><td>{{ row.entries_count }}</td></tr>
+                {% empty %}
+                    <tr><td colspan="3">Brak danych.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

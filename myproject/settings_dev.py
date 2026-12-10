@@ -58,6 +58,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django_tables2',
     'mathfilters',
+    'kinomaniak',
 ]
 
 MIDDLEWARE = [
@@ -179,3 +180,4 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 MEDIA_URL = 'media/'
 
 SESSION_SAVE_EVERY_REQUEST = True
+TMDB_API_READ_ACCESS_TOKEN = 'eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiI2ZTQ0ZGI4OTlmMTVkODBiY2RkODZjZDgxNDkxYzQ2OSIsIm5iZiI6MTc5Njg5ODk3NS45OTEwMDAyLCJzdWIiOiI2YjFhODA5ZjBmYWM2YjVhYTMyYTA4ZTYiLCJzY29wZXMiOlsiYXBpX3JlYWQiXSwidmVyc2lvbiI6MX0.pCqf7A02wjmF6unj6jU5WxOxgB6Jh0tkcL7BD_KdQBs'

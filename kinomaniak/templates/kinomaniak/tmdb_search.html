@@ -1,0 +1,196 @@
+{% extends "todo/base.html" %}
+{% block body %}
+<div class="container kino-shell mt-3 mb-5">
+    <h2 class="font-weight-bold mb-2">Dodaj z TMDB</h2>
+    {% include "kinomaniak/_nav.html" %}
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="card kino-card mb-4">
+        <div class="card-body py-3">
+            <div class="form-row align-items-center" id="tmdbLiveForm">
+                <div class="col-12 col-md-7 mb-2 mb-md-0">
+                    <input
+                        type="search"
+                        id="tmdbSearchInput"
+                        value="{{ query }}"
+                        class="form-control"
+                        placeholder="Wpisz min. 2 znaki, aby szukać w TMDB na żywo..."
+                        autocomplete="off"
+                    >
+                </div>
+                <div class="col-8 col-md-3 mb-2 mb-md-0">
+                    <select id="tmdbTypeSelect" class="form-control">
+                        <option value="all" {% if media_type == "all" %}selected{% endif %}>Wszystko</option>
+                        <option value="movie" {% if media_type == "movie" %}selected{% endif %}>Filmy</option>
+                        <option value="tv" {% if media_type == "tv" %}selected{% endif %}>Seriale</option>
+                    </select>
+                </div>
+                <div class="col-4 col-md-2">
+                    <button type="button" id="tmdbClearBtn" class="btn btn-outline-secondary btn-block">Wyczyść</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tmdbStatusBox">
+        {% if error %}
+            <div class="alert alert-danger">{{ error }}</div>
+        {% endif %}
+    </div>
+
+    <div class="row" id="tmdbResultsGrid">
+        {% for item in results %}
+            <div class="col-6 col-md-4 col-lg-3 mb-4">
+                <div class="card kino-card kino-card-hover h-100">
+                    {% if item.poster_path %}
+                        <img src="https://image.tmdb.org/t/p/w342{{ item.poster_path }}" class="kino-poster" alt="{{ item.title|default:item.name }}">
+                    {% else %}
+                        <div class="kino-poster-placeholder">Brak okładki</div>
+                    {% endif %}
+                    <div class="card-body p-3 d-flex flex-column">
+                        <div class="font-weight-bold text-dark mb-1">{{ item.title|default:item.name }}</div>
+                        <div class="small text-muted mb-2">
+                            {% if item.media_type == "movie" %}Film{% else %}Serial{% endif %}
+                            {% if item.year %} · {{ item.year }}{% endif %}
+                        </div>
+                        <form method="post" action="{% url 'kinomaniak:tmdb_import' %}" class="mt-auto">
+                            {% csrf_token %}
+                            <input type="hidden" name="tmdb_id" value="{{ item.id }}">
+                            <input type="hidden" name="media_type" value="{{ item.media_type }}">
+                            <button class="btn btn-sm btn-primary btn-block">Importuj</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12">
+                <div class="alert alert-light border">Wpisz tytuł filmu lub serialu, aby rozpocząć wyszukiwanie.</div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+(function () {
+  const inputEl = document.getElementById("tmdbSearchInput");
+  const typeEl = document.getElementById("tmdbTypeSelect");
+  const clearBtn = document.getElementById("tmdbClearBtn");
+  const gridEl = document.getElementById("tmdbResultsGrid");
+  const statusBox = document.getElementById("tmdbStatusBox");
+
+  const apiUrl = "{% url 'kinomaniak:api_tmdb_search' %}";
+  const importUrl = "{% url 'kinomaniak:tmdb_import' %}";
+
+  let debounceTimer = null;
+  let activeController = null;
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function renderTmdbCards(items, csrfToken) {
+    if (!items.length) {
+      gridEl.innerHTML =
+        '<div class="col-12"><div class="alert alert-light border">Brak wyników w TMDB dla podanej frazy.</div></div>';
+      return;
+    }
+
+    gridEl.innerHTML = items.map(function (item) {
+      const posterHtml = item.poster_url
+        ? '<img src="' + item.poster_url + '" class="kino-poster" alt="' + escapeHtml(item.title) + '">'
+        : '<div class="kino-poster-placeholder">Brak okładki</div>';
+
+      const yearPart = item.year ? " · " + item.year : "";
+      const ratingPart = item.vote_average ? " · ★ " + item.vote_average : "";
+      const btnLabel = item.is_imported ? "Zaimportowano (odśwież)" : "Importuj";
+      const btnClass = item.is_imported ? "btn-outline-success" : "btn-primary";
+
+      return (
+        '<div class="col-6 col-md-4 col-lg-3 mb-4">' +
+          '<div class="card kino-card kino-card-hover h-100">' +
+            posterHtml +
+            '<div class="card-body p-3 d-flex flex-column">' +
+              '<div class="font-weight-bold text-dark mb-1">' + escapeHtml(item.title) + '</div>' +
+              '<div class="small text-muted mb-2">' + escapeHtml(item.media_type_label) + yearPart + ratingPart + '</div>' +
+              '<form method="post" action="' + importUrl + '" class="mt-auto">' +
+                '<input type="hidden" name="csrfmiddlewaretoken" value="' + escapeHtml(csrfToken) + '">' +
+                '<input type="hidden" name="tmdb_id" value="' + escapeHtml(item.tmdb_id) + '">' +
+                '<input type="hidden" name="media_type" value="' + escapeHtml(item.media_type) + '">' +
+                '<button class="btn btn-sm ' + btnClass + ' btn-block">' + btnLabel + '</button>' +
+              '</form>' +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join("");
+  }
+
+  function runTmdbSearch() {
+    const q = inputEl.value.trim();
+    const type = typeEl.value;
+    statusBox.innerHTML = "";
+
+    if (q.length < 2) {
+      if (activeController) activeController.abort();
+      gridEl.innerHTML =
+        '<div class="col-12"><div class="alert alert-light border">Wpisz co najmniej 2 znaki, aby wyszukać w TMDB.</div></div>';
+      return;
+    }
+
+    if (activeController) {
+      activeController.abort();
+    }
+    activeController = new AbortController();
+
+    gridEl.innerHTML =
+      '<div class="col-12"><div class="alert alert-light border">Szukam w TMDB...</div></div>';
+
+    const params = new URLSearchParams({ q: q, type: type });
+
+    fetch(apiUrl + "?" + params.toString(), { signal: activeController.signal })
+      .then(function (resp) {
+        return resp.json().then(function (data) {
+          return { ok: resp.ok, data: data };
+        });
+      })
+      .then(function (res) {
+        if (!res.ok || res.data.error) {
+          statusBox.innerHTML =
+            '<div class="alert alert-danger">' + escapeHtml(res.data.error || "Błąd wyszukiwania TMDB.") + '</div>';
+          gridEl.innerHTML = "";
+          return;
+        }
+        renderTmdbCards(res.data.results || [], res.data.csrf_token || "");
+      })
+      .catch(function (err) {
+        if (err.name !== "AbortError") {
+          statusBox.innerHTML =
+            '<div class="alert alert-danger">Nie udało się pobrać wyników z TMDB.</div>';
+        }
+      });
+  }
+
+  inputEl.addEventListener("input", function () {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(runTmdbSearch, 300);
+  });
+
+  typeEl.addEventListener("change", runTmdbSearch);
+
+  clearBtn.addEventListener("click", function () {
+    inputEl.value = "";
+    typeEl.value = "all";
+    runTmdbSearch();
+  });
+})();
+</script>
+{% endblock %}
