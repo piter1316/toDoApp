@@ -795,6 +795,17 @@ def library_search_api(request):
         for m_id, ep_id in rows:
             watched_by_media.setdefault(m_id, set()).add(ep_id)
 
+        quick_rows = (
+            WatchedEpisode.objects.filter(
+                user=request.user,
+                episode__season__media_id__in=tv_ids,
+            )
+            .values_list("episode__season__media_id", "episode_id")
+            .distinct()
+        )
+        for m_id, ep_id in quick_rows:
+            watched_by_media.setdefault(m_id, set()).add(ep_id)
+
     items = []
     for media in media_items:
         progress_count = None
