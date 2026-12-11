@@ -11,6 +11,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from .models import Episode, Media, Season, ViewingEntry, ViewingSession, WatchedEpisode
+
 from .forms import (
     MediaPersonalForm,
     ViewingEntryEditForm,
@@ -133,7 +135,7 @@ def _media_list(request, template_name, status=None):
 
     watched_by_media = {}
     if tv_ids:
-        rows = (
+        entry_rows = (
             ViewingEntry.objects.filter(
                 session__user=request.user,
                 media_id__in=tv_ids,
@@ -143,7 +145,18 @@ def _media_list(request, template_name, status=None):
             .values_list("media_id", "episode_id")
             .distinct()
         )
-        for m_id, ep_id in rows:
+        for m_id, ep_id in entry_rows:
+            watched_by_media.setdefault(m_id, set()).add(ep_id)
+
+        quick_rows = (
+            WatchedEpisode.objects.filter(
+                user=request.user,
+                episode__season__media_id__in=tv_ids,
+            )
+            .values_list("episode__season__media_id", "episode_id")
+            .distinct()
+        )
+        for m_id, ep_id in quick_rows:
             watched_by_media.setdefault(m_id, set()).add(ep_id)
 
     for media in media_items:
@@ -215,6 +228,51 @@ def media_detail(request, pk):
     )
 
     if request.method == "POST":
+        action = request.POST.get("action")
+
+        if action == "toggle_episode" and media.media_type == Media.TYPE_TV:
+            episode = get_object_or_404(
+                Episode,
+                pk=request.POST.get("episode_id"),
+                season__media=media,
+            )
+            obj, created = WatchedEpisode.objects.get_or_create(
+                user=request.user,
+                episode=episode,
+            )
+            if not created:
+                obj.delete()
+            return redirect("kinomaniak:media_detail", pk=media.pk)
+
+        if action == "toggle_season" and media.media_type == Media.TYPE_TV:
+            season = get_object_or_404(
+                Season.objects.prefetch_related("episodes"),
+                pk=request.POST.get("season_id"),
+                media=media,
+            )
+            ep_ids = list(season.episodes.values_list("id", flat=True))
+            existing_ids = set(
+                WatchedEpisode.objects.filter(
+                    user=request.user,
+                    episode_id__in=ep_ids,
+                ).values_list("episode_id", flat=True)
+            )
+            # Jeśli wszystkie odcinki z sezonu są już odhaczone w WatchedEpisode -> odznacz je,
+            # w przeciwnym razie oznacz brakujące.
+            if ep_ids and len(existing_ids) == len(ep_ids):
+                WatchedEpisode.objects.filter(
+                    user=request.user,
+                    episode_id__in=ep_ids,
+                ).delete()
+            else:
+                missing = [
+                    WatchedEpisode(user=request.user, episode_id=eid)
+                    for eid in ep_ids
+                    if eid not in existing_ids
+                ]
+                WatchedEpisode.objects.bulk_create(missing, ignore_conflicts=True)
+            return redirect("kinomaniak:media_detail", pk=media.pk)
+
         form = MediaPersonalForm(request.POST, instance=media)
         if form.is_valid():
             form.save()
@@ -223,7 +281,7 @@ def media_detail(request, pk):
     else:
         form = MediaPersonalForm(instance=media)
 
-    watched_episode_ids = set(
+    session_ep_ids = set(
         ViewingEntry.objects.filter(
             session__user=request.user,
             media=media,
@@ -231,6 +289,13 @@ def media_detail(request, pk):
             completed=True,
         ).values_list("episode_id", flat=True).distinct()
     )
+    quick_ep_ids = set(
+        WatchedEpisode.objects.filter(
+            user=request.user,
+            episode__season__media=media,
+        ).values_list("episode_id", flat=True)
+    )
+    watched_episode_ids = session_ep_ids | quick_ep_ids
 
     total_episodes = 0
     progress_count = 0
@@ -466,7 +531,26 @@ def statistics(request):
     ]
 
     today = timezone.localdate()
-    total_minutes = sum((e.watched_minutes or 0) for e in entries)
+    session_minutes = sum((e.watched_minutes or 0) for e in entries)
+    counted_session_ep_ids = {
+        e.episode_id for e in entries if e.episode_id is not None
+    }
+
+    quick_watched = (
+        WatchedEpisode.objects.filter(user=request.user)
+        .exclude(episode_id__in=counted_session_ep_ids)
+        .select_related("episode__season__media")
+    )
+    quick_minutes = sum(
+        (
+                w.episode.runtime_minutes
+                or w.episode.season.media.default_episode_runtime_minutes
+                or 0
+        )
+        for w in quick_watched
+    )
+
+    total_minutes = session_minutes + quick_minutes
     this_month_minutes = sum(
         (e.watched_minutes or 0)
         for e in entries

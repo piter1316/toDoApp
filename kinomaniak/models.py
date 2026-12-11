@@ -272,3 +272,28 @@ class ViewingEntry(models.Model):
                 self.episode.episode_number
             )
         return self.media.title
+
+
+class WatchedEpisode(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="kinomaniak_watched_episodes",
+    )
+    episode = models.ForeignKey(
+        Episode,
+        on_delete=models.CASCADE,
+        related_name="user_watched_entries",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "episode"],
+                name="kinomaniak_unique_user_watched_episode",
+            )
+        ]
+
+    def __str__(self):
+        return "{} - {}".format(self.user, self.episode)
