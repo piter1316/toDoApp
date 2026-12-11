@@ -36,25 +36,12 @@
 
     <a href="{% url 'kinomaniak:session_add' media.pk %}" class="btn btn-dark btn-sm btn-block mt-1">Dodaj seans</a>
 
-    <div class="card mt-3">
-        <div class="card-header">Twoje ustawienia</div>
-        <div class="card-body">
-            <form method="post">
-                {% csrf_token %}
-                <div class="form-row">
-                    <div class="form-group col-md-4">
-                        <label>Status</label>{{ form.status }}
-                    </div>
-                    <div class="form-group col-md-3">
-                        <label>Ocena 1–10</label>{{ form.personal_rating }}
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label>Notatki</label>{{ form.notes }}
-                </div>
-                <button class="btn btn-dark btn-sm btn-block">Zapisz</button>
-            </form>
-        </div>
+    {% if media.media_type == "movie" %}
+        {% include "kinomaniak/_movie_watch_box.html" %}
+    {% endif %}
+
+    <div id="user-settings-box">
+        {% include "kinomaniak/_user_settings_box.html" %}
     </div>
 
     {% if media.media_type == "tv" %}
@@ -110,12 +97,20 @@ document.addEventListener("submit", function (event) {
             progressBox.innerHTML = data.progress_html;
         }
 
+        const settingsBox = document.getElementById("user-settings-box");
+        if (settingsBox && data.settings_html) {
+            settingsBox.innerHTML = data.settings_html;
+        }
+
         if (data.target === "episode" && data.episode_html) {
             const epEl = document.getElementById("episode-item-" + data.episode_id);
             if (epEl) epEl.outerHTML = data.episode_html;
         } else if (data.target === "season" && data.season_html) {
             const seasonEl = document.getElementById("season-card-" + data.season_id);
             if (seasonEl) seasonEl.outerHTML = data.season_html;
+        } else if (data.target === "movie" && data.movie_html) {
+            const movieBox = document.getElementById("movie-watch-box");
+            if (movieBox) movieBox.outerHTML = data.movie_html;
         }
     })
     .catch(function () {
@@ -128,8 +123,3 @@ document.addEventListener("submit", function (event) {
 });
 </script>
 {% endblock %}
-
-
-
-
-

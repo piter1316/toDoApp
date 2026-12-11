@@ -297,3 +297,28 @@ class WatchedEpisode(models.Model):
 
     def __str__(self):
         return "{} - {}".format(self.user, self.episode)
+
+
+class WatchedMovie(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="kinomaniak_watched_movies",
+    )
+    media = models.ForeignKey(
+        Media,
+        on_delete=models.CASCADE,
+        related_name="user_watched_entries",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "media"],
+                name="kinomaniak_unique_user_watched_movie",
+            )
+        ]
+
+    def __str__(self):
+        return "{} - {}".format(self.user, self.media)

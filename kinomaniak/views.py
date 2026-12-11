@@ -12,7 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .models import Episode, Media, Season, ViewingEntry, ViewingSession, WatchedEpisode
+from .models import Episode, Media, Season, ViewingEntry, ViewingSession, WatchedEpisode, WatchedMovie
 
 from .forms import (
     MediaPersonalForm,
@@ -280,7 +280,9 @@ def media_detail(request, pk):
                 user=request.user,
                 episode=episode,
             )
-            if not created:
+            if created:
+                _sync_media_status_on_watch(request.user, media)
+            else:
                 obj.delete()
 
             if is_ajax:
@@ -300,12 +302,18 @@ def media_detail(request, pk):
                     },
                     request=request,
                 )
+                settings_html = render_to_string(
+                    "kinomaniak/_user_settings_box.html",
+                    {"form": MediaPersonalForm(instance=media), "media": media},
+                    request=request,
+                )
                 return JsonResponse({
                     "ok": True,
                     "target": "episode",
                     "episode_id": episode.id,
                     "episode_html": episode_html,
                     "progress_html": progress_html,
+                    "settings_html": settings_html,
                 })
 
             return redirect("kinomaniak:media_detail", pk=media.pk)
@@ -335,6 +343,7 @@ def media_detail(request, pk):
                     if eid not in existing_ids
                 ]
                 WatchedEpisode.objects.bulk_create(missing, ignore_conflicts=True)
+                _sync_media_status_on_watch(request.user, media)
 
             if is_ajax:
                 progress_ctx = _get_tv_progress_context(request.user, media)
@@ -352,12 +361,61 @@ def media_detail(request, pk):
                     },
                     request=request,
                 )
+                settings_html = render_to_string(
+                    "kinomaniak/_user_settings_box.html",
+                    {"form": MediaPersonalForm(instance=media), "media": media},
+                    request=request,
+                )
                 return JsonResponse({
                     "ok": True,
                     "target": "season",
                     "season_id": season.id,
                     "season_html": season_html,
                     "progress_html": progress_html,
+                    "settings_html": settings_html,
+                })
+
+            return redirect("kinomaniak:media_detail", pk=media.pk)
+
+        if action == "toggle_movie" and media.media_type == Media.TYPE_MOVIE:
+            obj, created = WatchedMovie.objects.get_or_create(
+                user=request.user,
+                media=media,
+            )
+            if created:
+                _sync_media_status_on_watch(request.user, media)
+            else:
+                obj.delete()
+
+            is_watched = (
+                WatchedMovie.objects.filter(user=request.user, media=media).exists()
+                or ViewingEntry.objects.filter(
+                    session__user=request.user,
+                    media=media,
+                    episode__isnull=True,
+                    completed=True,
+                ).exists()
+            )
+
+            if is_ajax:
+                movie_html = render_to_string(
+                    "kinomaniak/_movie_watch_box.html",
+                    {
+                        "media": media,
+                        "is_movie_watched": is_watched,
+                    },
+                    request=request,
+                )
+                settings_html = render_to_string(
+                    "kinomaniak/_user_settings_box.html",
+                    {"form": MediaPersonalForm(instance=media), "media": media},
+                    request=request,
+                )
+                return JsonResponse({
+                    "ok": True,
+                    "target": "movie",
+                    "movie_html": movie_html,
+                    "settings_html": settings_html,
                 })
 
             return redirect("kinomaniak:media_detail", pk=media.pk)
@@ -374,10 +432,20 @@ def media_detail(request, pk):
 
     recent_entries = (
         media.viewing_entries.filter(session__user=request.user)
-        .select_related(
-            "session", "episode__season"
-        ).order_by("-session__watched_at")[:15]
+        .select_related("session", "episode__season")
+        .order_by("-session__watched_at")[:15]
     )
+    is_movie_watched = False
+    if media.media_type == Media.TYPE_MOVIE:
+        is_movie_watched = (
+            WatchedMovie.objects.filter(user=request.user, media=media).exists()
+            or ViewingEntry.objects.filter(
+                session__user=request.user,
+                media=media,
+                episode__isnull=True,
+                completed=True,
+            ).exists()
+        )
 
     return render(request, "kinomaniak/media_detail.html", {
         "media": media,
@@ -387,6 +455,7 @@ def media_detail(request, pk):
         "progress_count": progress_ctx["progress_count"],
         "progress_percent": progress_ctx["progress_percent"],
         "recent_entries": recent_entries,
+        "is_movie_watched": is_movie_watched,
     })
 
 
@@ -612,7 +681,22 @@ def statistics(request):
         for w in quick_watched
     )
 
-    total_minutes = session_minutes + quick_minutes
+    counted_session_movie_ids = {
+        e.media_id
+        for e in entries
+        if e.media_id is not None and e.episode_id is None
+    }
+
+    quick_watched_movies = (
+        WatchedMovie.objects.filter(user=request.user)
+        .exclude(media_id__in=counted_session_movie_ids)
+        .select_related("media")
+    )
+    quick_movie_minutes = sum(
+        (wm.media.runtime_minutes or 0) for wm in quick_watched_movies
+    )
+
+    total_minutes = session_minutes + quick_minutes + quick_movie_minutes
     this_month_minutes = sum(
         (e.watched_minutes or 0)
         for e in entries
@@ -792,3 +876,40 @@ def tmdb_search_api(request):
         "csrf_token": get_token(request),
         "error": None,
     })
+
+
+def _sync_media_status_on_watch(user, media):
+    if media.media_type == Media.TYPE_MOVIE:
+        if media.status != Media.STATUS_COMPLETED:
+            media.status = Media.STATUS_COMPLETED
+            media.save(update_fields=["status"])
+        return
+
+    # Dla serialu: pełny komplet odcinków -> Obejrzany, w trakcie -> W trakcie
+    total_episodes = sum(season.episodes.count() for season in media.seasons.all())
+    session_ep_ids = set(
+        ViewingEntry.objects.filter(
+            session__user=user,
+            media=media,
+            episode__isnull=False,
+            completed=True,
+        ).values_list("episode_id", flat=True).distinct()
+    )
+    quick_ep_ids = set(
+        WatchedEpisode.objects.filter(
+            user=user,
+            episode__season__media=media,
+        ).values_list("episode_id", flat=True)
+    )
+    watched_count = len(session_ep_ids | quick_ep_ids)
+
+    if total_episodes > 0 and watched_count >= total_episodes:
+        target_status = Media.STATUS_COMPLETED
+    elif watched_count > 0 and media.status == Media.STATUS_WATCHLIST:
+        target_status = Media.STATUS_WATCHING
+    else:
+        target_status = None
+
+    if target_status and media.status != target_status:
+        media.status = target_status
+        media.save(update_fields=["status"])

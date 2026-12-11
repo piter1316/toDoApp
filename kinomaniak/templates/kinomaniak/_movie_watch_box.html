@@ -1,0 +1,19 @@
+<div id="movie-watch-box" class="mt-3 d-flex align-items-center justify-content-between border rounded p-2 bg-light">
+    <div>
+        {% if is_movie_watched %}
+            <span class="badge badge-dark">Obejrzany</span>
+        {% else %}
+            <span class="badge badge-light">Nieobejrzany</span>
+        {% endif %}
+        {% if media.runtime_minutes %}
+            <small class="text-muted ml-1">({{ media.runtime_minutes }} min)</small>
+        {% endif %}
+    </div>
+    <form method="post" class="mb-0 js-quick-toggle-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="toggle_movie">
+        <button type="submit" class="btn btn-outline-dark btn-sm py-0 px-2">
+            {% if is_movie_watched %}Cofnij{% else %}Odhacz{% endif %}
+        </button>
+    </form>
+</div>
