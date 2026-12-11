@@ -249,6 +249,43 @@
   .kino-scope .table th {
     border-color: var(--kino-border) !important;
   }
+  /* Mobilny układ karty jak w jasnym motywie (< 768px) */
+  @media (max-width: 767.98px) {
+    .kino-scope .kino-compact-card {
+      flex-direction: row !important;
+      align-items: stretch;
+    }
+    .kino-scope .kino-compact-card > a:first-child,
+    .kino-scope .kino-compact-card .kino-poster,
+    .kino-scope .kino-compact-card .kino-poster-placeholder {
+      width: 112px !important;
+      min-width: 112px !important;
+      max-width: 112px !important;
+      height: auto !important;
+      aspect-ratio: 2 / 3;
+      border-top-right-radius: 0 !important;
+      border-bottom-left-radius: 14px !important;
+      border-bottom: 0 !important;
+      border-right: 1px solid var(--kino-border);
+    }
+    .kino-scope .kino-compact-card .card-body {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+  }
+  body:has(.kino-scope) .navbar-collapse,
+  body:has(.kino-scope) .navbar-collapse.show,
+  body:has(.kino-scope) .navbar-nav {
+    background-color: #0b0d12 !important;
+    border-color: var(--kino-border) !important;
+  }
+  body:has(.kino-scope) .navbar-toggler {
+    border-color: var(--kino-border) !important;
+    background-color: var(--kino-surface-2) !important;
+  }
+  body:has(.kino-scope) .navbar-toggler-icon {
+    filter: invert(1) brightness(1.6);
+  }
 </style>
 
 
