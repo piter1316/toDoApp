@@ -22,23 +22,18 @@
                 {% if media.runtime_minutes %} · {{ media.runtime_minutes }} min{% endif %}
                 {% if media.tmdb_vote_average %} · TMDB {{ media.tmdb_vote_average }}/10{% endif %}
             </div>
-<!--            <p>{{ media.overview }}</p>-->
             <div class="small mb-2">
                 {% for genre in media.genres.all %}<span class="badge badge-secondary">{{ genre.name }}</span> {% endfor %}
             </div>
-
         </div>
     </div>
 
     {% if media.media_type == "tv" %}
-        <div class="mt-4">
-            <h4>Postęp serialu: {{ progress_count }} / {{ total_episodes }} odc.</h4>
-            <div class="progress mb-3" style="height: 10px;">
-                <div class="progress-bar bg-dark" role="progressbar" style="width: {{ progress_percent }}%;"></div>
-            </div>
-
+        <div class="mt-4" id="tv-progress-box">
+            {% include "kinomaniak/_tv_progress.html" %}
         </div>
     {% endif %}
+
     <a href="{% url 'kinomaniak:session_add' media.pk %}" class="btn btn-dark btn-sm btn-block mt-1">Dodaj seans</a>
 
     <div class="card mt-3">
@@ -64,50 +59,13 @@
 
     {% if media.media_type == "tv" %}
         <h4 class="mt-4">Sezony i odcinki</h4>
-        {% for season in media.seasons.all %}
-            <div class="card mb-2">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <span>
-                        Sezon {{ season.season_number }} — {{ season.name }}
-                        <span class="text-muted small">({{ season.episodes.count }} odc.)</span>
-                    </span>
-                    <form method="post" class="mb-0">
-                        {% csrf_token %}
-                        <input type="hidden" name="action" value="toggle_season">
-                        <input type="hidden" name="season_id" value="{{ season.id }}">
-                        <button type="submit" class="btn btn-outline-dark btn-sm py-0">Sezon</button>
-                    </form>
-                </div>
-                <div class="list-group list-group-flush">
-                    {% for episode in season.episodes.all %}
-                        <div class="list-group-item py-2 d-flex justify-content-between align-items-center">
-                            <span>
-                                S{{ season.season_number|stringformat:"02d" }}E{{ episode.episode_number|stringformat:"02d" }}
-                                — {{ episode.name }}
-                                {% if episode.runtime_minutes %}<small class="text-muted">({{ episode.runtime_minutes }} min)</small>{% endif %}
-                            </span>
-                            <div class="d-flex align-items-center" style="gap: 6px;">
-                                {% if episode.id in watched_episode_ids %}
-                                    <span class="badge badge-dark">Obejrzany</span>
-                                {% else %}
-                                    <span class="badge badge-light">Nieobejrzany</span>
-                                {% endif %}
-                                <form method="post" class="mb-0">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="action" value="toggle_episode">
-                                    <input type="hidden" name="episode_id" value="{{ episode.id }}">
-                                    <button type="submit" class="btn btn-outline-dark btn-sm py-0 px-2">
-                                        {% if episode.id in watched_episode_ids %}Cofnij{% else %}Odhacz{% endif %}
-                                    </button>
-                                </form>
-                            </div>
-                        </div>
-                    {% endfor %}
-                </div>
-            </div>
-        {% empty %}
-            <div class="alert alert-secondary">Brak zaimportowanych sezonów.</div>
-        {% endfor %}
+        <div id="tv-seasons-list">
+            {% for season in media.seasons.all %}
+                {% include "kinomaniak/_season_card.html" %}
+            {% empty %}
+                <div class="alert alert-secondary">Brak zaimportowanych sezonów.</div>
+            {% endfor %}
+        </div>
     {% endif %}
 
     <h4 class="mt-4">Ostatnie oglądanie</h4>
@@ -123,4 +81,55 @@
         <p class="text-muted">Brak historii oglądania.</p>
     {% endfor %}
 </div>
+
+<script>
+document.addEventListener("submit", function (event) {
+    const form = event.target.closest(".js-quick-toggle-form");
+    if (!form) return;
+
+    event.preventDefault();
+    const button = form.querySelector("button[type='submit']");
+    if (button) button.disabled = true;
+
+    fetch(window.location.href, {
+        method: "POST",
+        body: new FormData(form),
+        headers: {
+            "X-Requested-With": "XMLHttpRequest"
+        }
+    })
+    .then(function (resp) {
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        return resp.json();
+    })
+    .then(function (data) {
+        if (!data.ok) return;
+
+        const progressBox = document.getElementById("tv-progress-box");
+        if (progressBox && data.progress_html) {
+            progressBox.innerHTML = data.progress_html;
+        }
+
+        if (data.target === "episode" && data.episode_html) {
+            const epEl = document.getElementById("episode-item-" + data.episode_id);
+            if (epEl) epEl.outerHTML = data.episode_html;
+        } else if (data.target === "season" && data.season_html) {
+            const seasonEl = document.getElementById("season-card-" + data.season_id);
+            if (seasonEl) seasonEl.outerHTML = data.season_html;
+        }
+    })
+    .catch(function () {
+        form.classList.remove("js-quick-toggle-form");
+        form.submit();
+    })
+    .finally(function () {
+        if (button) button.disabled = false;
+    });
+});
+</script>
 {% endblock %}
+
+
+
+
+

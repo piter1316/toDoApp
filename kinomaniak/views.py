@@ -7,6 +7,7 @@ from django.db.models import Count, Sum
 from django.http import JsonResponse
 from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -216,74 +217,10 @@ def completed(request):
     )
 
 
-@login_required
-def media_detail(request, pk):
-    media = get_object_or_404(
-        Media.objects.prefetch_related(
-            "genres",
-            "seasons__episodes",
-        ),
-        pk=pk,
-        user=request.user,
-    )
-
-    if request.method == "POST":
-        action = request.POST.get("action")
-
-        if action == "toggle_episode" and media.media_type == Media.TYPE_TV:
-            episode = get_object_or_404(
-                Episode,
-                pk=request.POST.get("episode_id"),
-                season__media=media,
-            )
-            obj, created = WatchedEpisode.objects.get_or_create(
-                user=request.user,
-                episode=episode,
-            )
-            if not created:
-                obj.delete()
-            return redirect("kinomaniak:media_detail", pk=media.pk)
-
-        if action == "toggle_season" and media.media_type == Media.TYPE_TV:
-            season = get_object_or_404(
-                Season.objects.prefetch_related("episodes"),
-                pk=request.POST.get("season_id"),
-                media=media,
-            )
-            ep_ids = list(season.episodes.values_list("id", flat=True))
-            existing_ids = set(
-                WatchedEpisode.objects.filter(
-                    user=request.user,
-                    episode_id__in=ep_ids,
-                ).values_list("episode_id", flat=True)
-            )
-            # Jeśli wszystkie odcinki z sezonu są już odhaczone w WatchedEpisode -> odznacz je,
-            # w przeciwnym razie oznacz brakujące.
-            if ep_ids and len(existing_ids) == len(ep_ids):
-                WatchedEpisode.objects.filter(
-                    user=request.user,
-                    episode_id__in=ep_ids,
-                ).delete()
-            else:
-                missing = [
-                    WatchedEpisode(user=request.user, episode_id=eid)
-                    for eid in ep_ids
-                    if eid not in existing_ids
-                ]
-                WatchedEpisode.objects.bulk_create(missing, ignore_conflicts=True)
-            return redirect("kinomaniak:media_detail", pk=media.pk)
-
-        form = MediaPersonalForm(request.POST, instance=media)
-        if form.is_valid():
-            form.save()
-            messages.success(request, "Zapisano zmiany.")
-            return redirect("kinomaniak:media_detail", pk=media.pk)
-    else:
-        form = MediaPersonalForm(instance=media)
-
+def _get_tv_progress_context(user, media):
     session_ep_ids = set(
         ViewingEntry.objects.filter(
-            session__user=request.user,
+            session__user=user,
             media=media,
             episode__isnull=False,
             completed=True,
@@ -291,7 +228,7 @@ def media_detail(request, pk):
     )
     quick_ep_ids = set(
         WatchedEpisode.objects.filter(
-            user=request.user,
+            user=user,
             episode__season__media=media,
         ).values_list("episode_id", flat=True)
     )
@@ -310,6 +247,131 @@ def media_detail(request, pk):
         if total_episodes else 0
     )
 
+    return {
+        "watched_episode_ids": watched_episode_ids,
+        "total_episodes": total_episodes,
+        "progress_count": progress_count,
+        "progress_percent": progress_percent,
+    }
+
+
+@login_required
+def media_detail(request, pk):
+    media = get_object_or_404(
+        Media.objects.prefetch_related(
+            "genres",
+            "seasons__episodes",
+        ),
+        pk=pk,
+        user=request.user,
+    )
+    is_ajax = request.headers.get("x-requested-with") == "XMLHttpRequest"
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+
+        if action == "toggle_episode" and media.media_type == Media.TYPE_TV:
+            episode = get_object_or_404(
+                Episode,
+                pk=request.POST.get("episode_id"),
+                season__media=media,
+            )
+            obj, created = WatchedEpisode.objects.get_or_create(
+                user=request.user,
+                episode=episode,
+            )
+            if not created:
+                obj.delete()
+
+            if is_ajax:
+                progress_ctx = _get_tv_progress_context(request.user, media)
+                progress_html = render_to_string(
+                    "kinomaniak/_tv_progress.html",
+                    progress_ctx,
+                    request=request,
+                )
+                episode_html = render_to_string(
+                    "kinomaniak/_episode_item.html",
+                    {
+                        "media": media,
+                        "season": episode.season,
+                        "episode": episode,
+                        "watched_episode_ids": progress_ctx["watched_episode_ids"],
+                    },
+                    request=request,
+                )
+                return JsonResponse({
+                    "ok": True,
+                    "target": "episode",
+                    "episode_id": episode.id,
+                    "episode_html": episode_html,
+                    "progress_html": progress_html,
+                })
+
+            return redirect("kinomaniak:media_detail", pk=media.pk)
+
+        if action == "toggle_season" and media.media_type == Media.TYPE_TV:
+            season = get_object_or_404(
+                Season.objects.prefetch_related("episodes"),
+                pk=request.POST.get("season_id"),
+                media=media,
+            )
+            ep_ids = list(season.episodes.values_list("id", flat=True))
+            existing_ids = set(
+                WatchedEpisode.objects.filter(
+                    user=request.user,
+                    episode_id__in=ep_ids,
+                ).values_list("episode_id", flat=True)
+            )
+            if ep_ids and len(existing_ids) == len(ep_ids):
+                WatchedEpisode.objects.filter(
+                    user=request.user,
+                    episode_id__in=ep_ids,
+                ).delete()
+            else:
+                missing = [
+                    WatchedEpisode(user=request.user, episode_id=eid)
+                    for eid in ep_ids
+                    if eid not in existing_ids
+                ]
+                WatchedEpisode.objects.bulk_create(missing, ignore_conflicts=True)
+
+            if is_ajax:
+                progress_ctx = _get_tv_progress_context(request.user, media)
+                progress_html = render_to_string(
+                    "kinomaniak/_tv_progress.html",
+                    progress_ctx,
+                    request=request,
+                )
+                season_html = render_to_string(
+                    "kinomaniak/_season_card.html",
+                    {
+                        "media": media,
+                        "season": season,
+                        "watched_episode_ids": progress_ctx["watched_episode_ids"],
+                    },
+                    request=request,
+                )
+                return JsonResponse({
+                    "ok": True,
+                    "target": "season",
+                    "season_id": season.id,
+                    "season_html": season_html,
+                    "progress_html": progress_html,
+                })
+
+            return redirect("kinomaniak:media_detail", pk=media.pk)
+
+        form = MediaPersonalForm(request.POST, instance=media)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Zapisano zmiany.")
+            return redirect("kinomaniak:media_detail", pk=media.pk)
+    else:
+        form = MediaPersonalForm(instance=media)
+
+    progress_ctx = _get_tv_progress_context(request.user, media)
+
     recent_entries = (
         media.viewing_entries.filter(session__user=request.user)
         .select_related(
@@ -320,10 +382,10 @@ def media_detail(request, pk):
     return render(request, "kinomaniak/media_detail.html", {
         "media": media,
         "form": form,
-        "watched_episode_ids": watched_episode_ids,
-        "total_episodes": total_episodes,
-        "progress_count": progress_count,
-        "progress_percent": progress_percent,
+        "watched_episode_ids": progress_ctx["watched_episode_ids"],
+        "total_episodes": progress_ctx["total_episodes"],
+        "progress_count": progress_ctx["progress_count"],
+        "progress_percent": progress_ctx["progress_percent"],
         "recent_entries": recent_entries,
     })
 
