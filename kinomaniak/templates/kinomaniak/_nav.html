@@ -1,12 +1,70 @@
 <style>
-  .kino-shell { max-width: 1140px; }
+  :root {
+    --kino-bg: #0d0f14;
+    --kino-surface: #161a23;
+    --kino-surface-2: #1e2430;
+    --kino-border: #2a3140;
+    --kino-text: #e9edf5;
+    --kino-muted: #9aa4b8;
+    --kino-accent: #e5a93c;
+    --kino-accent-hover: #f0b94d;
+  }
+
+  /* Tło strony tylko gdy na stronie jest moduł kinomaniak */
+  body:has(.kino-scope) {
+    background: radial-gradient(circle at top, #181d29 0%, var(--kino-bg) 55%) fixed;
+  }
+
+  /* Główne menu z base.html w trybie kinowym */
+  body:has(.kino-scope) .navbar,
+  body:has(.kino-scope) .navbar .bg-light,
+  body:has(.kino-scope) .navbar .bg-white {
+    background-color: #0b0d12 !important;
+    border-color: var(--kino-border) !important;
+  }
+  body:has(.kino-scope) .navbar,
+  body:has(.kino-scope) .navbar a,
+  body:has(.kino-scope) .navbar .nav-link,
+  body:has(.kino-scope) .navbar .navbar-brand,
+  body:has(.kino-scope) .navbar .navbar-text,
+  body:has(.kino-scope) .navbar .text-dark {
+    color: #f3f6fc !important;
+  }
+  body:has(.kino-scope) .navbar a:hover,
+  body:has(.kino-scope) .navbar .nav-link:hover,
+  body:has(.kino-scope) .navbar .navbar-brand:hover {
+    color: var(--kino-accent) !important;
+  }
+  body:has(.kino-scope) .navbar .dropdown-menu {
+    background-color: var(--kino-surface) !important;
+    border-color: var(--kino-border) !important;
+  }
+  body:has(.kino-scope) .navbar .dropdown-item {
+    color: var(--kino-text) !important;
+  }
+  body:has(.kino-scope) .navbar .dropdown-item:hover,
+  body:has(.kino-scope) .navbar .dropdown-item:focus {
+    background-color: var(--kino-surface-2) !important;
+    color: var(--kino-accent) !important;
+  }
+  body:has(.kino-scope) .navbar .dropdown-divider {
+    border-top-color: var(--kino-border) !important;
+  }
+
+  /* Layout i nawigacja modułu kinomaniak */
+  .kino-scope {
+    color: var(--kino-text);
+  }
+  .kino-shell {
+    max-width: 1140px;
+  }
   .kino-nav-wrap {
     position: relative;
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
+    background: var(--kino-surface);
+    border: 1px solid var(--kino-border);
     border-radius: 12px;
     padding: 6px;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
   }
   .kino-nav-scroll {
     overflow-x: auto;
@@ -27,8 +85,8 @@
     width: max-content;
     min-width: 100%;
   }
-  .kino-nav .nav-link {
-    color: #334155;
+  .kino-scope .kino-nav .nav-link {
+    color: var(--kino-muted) !important;
     font-weight: 500;
     font-size: 0.875rem;
     line-height: 1.2;
@@ -38,44 +96,171 @@
     flex-shrink: 0;
     transition: background-color 0.15s ease, color 0.15s ease;
   }
-  .kino-nav .nav-link:hover {
-    background-color: #f1f5f9;
-    color: #0f172a;
+  .kino-scope .kino-nav .nav-link:hover {
+    background-color: var(--kino-surface-2) !important;
+    color: var(--kino-text) !important;
   }
-  .kino-nav .nav-link.active {
-    background-color: #0f172a;
-    color: #ffffff;
+  .kino-scope .kino-nav .nav-link.active {
+    background-color: var(--kino-accent) !important;
+    color: #111318 !important;
+    font-weight: 600;
   }
-  .kino-card {
-    border: 1px solid #e5e7eb;
+
+  /* Karty i plakaty */
+  .kino-scope .card,
+  .kino-scope .list-group-item,
+  .kino-scope .bg-light,
+  .kino-scope .alert-light {
+    background-color: var(--kino-surface) !important;
+    border-color: var(--kino-border) !important;
+    color: var(--kino-text) !important;
+  }
+  .kino-scope .card-header,
+  .kino-scope .card-footer {
+    background-color: var(--kino-surface-2) !important;
+    border-color: var(--kino-border) !important;
+    color: var(--kino-text) !important;
+  }
+  .kino-scope .kino-card {
+    border: 1px solid var(--kino-border);
     border-radius: 14px;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
   }
-  .kino-card-hover:hover {
+  .kino-scope .kino-card-hover:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+    border-color: var(--kino-accent) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   }
-  .kino-poster {
+  .kino-scope .kino-poster {
     aspect-ratio: 2 / 3;
     object-fit: cover;
     width: 100%;
     border-top-left-radius: 14px;
     border-top-right-radius: 14px;
-    background: #f1f5f9;
+    background: var(--kino-surface-2);
   }
-  .kino-poster-placeholder {
+  .kino-scope .kino-poster-placeholder {
     aspect-ratio: 2 / 3;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #f1f5f9;
-    color: #64748b;
+    background-color: var(--kino-surface-2) !important;
+    color: var(--kino-muted) !important;
     font-size: 0.85rem;
     border-top-left-radius: 14px;
     border-top-right-radius: 14px;
+    border-bottom: 1px solid var(--kino-border);
+  }
+
+  /* Teksty, obramowania i przyciski */
+  .kino-scope .text-dark {
+    color: var(--kino-text) !important;
+  }
+  .kino-scope .text-muted {
+    color: var(--kino-muted) !important;
+  }
+  .kino-scope a.text-dark:hover {
+    color: var(--kino-accent) !important;
+    text-decoration: none;
+  }
+  .kino-scope .border,
+  .kino-scope .border-bottom,
+  .kino-scope .border-top {
+    border-color: var(--kino-border) !important;
+  }
+  .kino-scope .btn-dark {
+    background-color: var(--kino-accent) !important;
+    border-color: var(--kino-accent) !important;
+    color: #111318 !important;
+    font-weight: 600;
+  }
+  .kino-scope .btn-dark:hover,
+  .kino-scope .btn-dark:focus {
+    background-color: var(--kino-accent-hover) !important;
+    border-color: var(--kino-accent-hover) !important;
+    color: #111318 !important;
+  }
+  .kino-scope .btn-outline-dark {
+    color: var(--kino-text) !important;
+    border-color: var(--kino-border) !important;
+    background-color: var(--kino-surface-2) !important;
+  }
+  .kino-scope .btn-outline-dark:hover {
+    border-color: var(--kino-accent) !important;
+    color: var(--kino-accent) !important;
+    background-color: #252c3b !important;
+  }
+
+  /* Odznaki, pasek postępu, formularze i tabele */
+  .kino-scope .badge-dark {
+    background-color: var(--kino-accent) !important;
+    color: #111318 !important;
+  }
+  .kino-scope .badge-light {
+    background-color: var(--kino-surface-2) !important;
+    color: var(--kino-muted) !important;
+    border: 1px solid var(--kino-border) !important;
+  }
+  .kino-scope .badge-secondary {
+    background-color: #262d3d !important;
+    color: #cfd7e6 !important;
+  }
+  .kino-scope .progress {
+    background-color: #090b0f !important;
+    border: 1px solid var(--kino-border);
+  }
+  .kino-scope .progress-bar.bg-dark {
+    background: linear-gradient(90deg, #c98a22, var(--kino-accent)) !important;
+  }
+  .kino-scope .form-control,
+  .kino-scope select.form-control,
+  .kino-scope textarea.form-control {
+    background-color: #10131a !important;
+    border-color: var(--kino-border) !important;
+    color: var(--kino-text) !important;
+  }
+  .kino-scope .form-control:focus {
+    background-color: #12161f !important;
+    border-color: var(--kino-accent) !important;
+    box-shadow: 0 0 0 0.15rem rgba(229, 169, 60, 0.25) !important;
+    color: var(--kino-text) !important;
+  }
+  .kino-scope .form-control::placeholder {
+    color: #6c768a !important;
+  }
+  .kino-scope .nav-pills .nav-link,
+  .kino-scope .nav-tabs .nav-link {
+    color: var(--kino-muted) !important;
+  }
+  .kino-scope .nav-pills .nav-link.active,
+  .kino-scope .nav-tabs .nav-link.active {
+    background-color: var(--kino-accent) !important;
+    color: #111318 !important;
+    font-weight: 600;
+  }
+  .kino-scope .nav-tabs {
+    border-bottom-color: var(--kino-border) !important;
+  }
+  .kino-scope .table {
+    color: var(--kino-text) !important;
+  }
+  .kino-scope .table td,
+  .kino-scope .table th {
+    border-color: var(--kino-border) !important;
   }
 </style>
+
+
+<script>
+(function () {
+  const navEl = document.currentScript ? document.currentScript.previousElementSibling : null;
+  const container = navEl ? navEl.closest(".container, .container-fluid") : null;
+  if (container && !container.classList.contains("kino-scope")) {
+    container.classList.add("kino-scope");
+  }
+})();
+</script>
 
 {% url 'kinomaniak:home' as url_home %}
 {% url 'kinomaniak:library' as url_library %}
