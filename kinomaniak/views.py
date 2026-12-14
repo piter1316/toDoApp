@@ -740,6 +740,42 @@ def statistics(request):
         else None
     )
 
+    session_movie_ids = {
+        e.media_id
+        for e in entries
+        if e.media_id is not None
+           and e.episode_id is None
+           and e.completed
+           and e.media.media_type == Media.TYPE_MOVIE
+    }
+    quick_movie_ids = set(
+        WatchedMovie.objects.filter(user=request.user).values_list("media_id", flat=True)
+    )
+    watched_movies_count = len(session_movie_ids | quick_movie_ids)
+
+    session_tv_ids = {
+        e.media_id
+        for e in entries
+        if e.media_id is not None
+           and e.completed
+           and e.media.media_type == Media.TYPE_TV
+    }
+    session_tv_ep_ids = {
+        e.episode_id
+        for e in entries
+        if e.episode_id is not None and e.completed
+    }
+    quick_tv_rows = list(
+        WatchedEpisode.objects.filter(user=request.user).values_list(
+            "episode__season__media_id", "episode_id"
+        )
+    )
+    quick_tv_ids = {m_id for m_id, _ in quick_tv_rows if m_id is not None}
+    quick_tv_ep_ids = {ep_id for _, ep_id in quick_tv_rows if ep_id is not None}
+
+    watched_shows_count = len(session_tv_ids | quick_tv_ids)
+    watched_episodes_count = len(session_tv_ep_ids | quick_tv_ep_ids)
+
     return render(request, "kinomaniak/statistics.html", {
         "total_minutes": total_minutes,
         "total_hours": total_hours,
@@ -755,6 +791,9 @@ def statistics(request):
         "longest_session": longest_session,
         "longest_session_minutes": longest_session_minutes,
         "longest_session_hours": longest_session_hours,
+        "watched_movies_count": watched_movies_count,
+        "watched_shows_count": watched_shows_count,
+        "watched_episodes_count": watched_episodes_count,
     })
 
 
