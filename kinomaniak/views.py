@@ -12,7 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .models import Episode, Media, Season, ViewingEntry, ViewingSession, WatchedEpisode, WatchedMovie
+from .models import Episode, Season, WatchedEpisode, WatchedMovie
 
 from .forms import (
     MediaPersonalForm,
@@ -652,12 +652,20 @@ def statistics(request):
     ]
 
     weekly = [
-        {"period": datetime.combine(w, datetime.min.time()), **vals}
+        {
+            "period": datetime.combine(w, datetime.min.time()),
+            **vals,
+            "hours": round(vals["minutes"] / 60, 1),
+        }
         for w, vals in sorted(weekly_map.items(), reverse=True)[:12]
     ]
 
     monthly = [
-        {"period": datetime.combine(m, datetime.min.time()), **vals}
+        {
+            "period": datetime.combine(m, datetime.min.time()),
+            **vals,
+            "hours": round(vals["minutes"] / 60, 1),
+        }
         for m, vals in sorted(monthly_map.items(), reverse=True)[:12]
     ]
 
@@ -719,9 +727,11 @@ def statistics(request):
     )
 
     daily_recent = [
-        item for item in daily_all
+        {**item, "hours": round(item["minutes"] / 60, 1)}
+        for item in daily_all
         if item["day"] >= today - timedelta(days=29)
     ]
+
 
     total_hours = round(total_minutes / 60, 1)
     total_days = round(total_minutes / 1440, 1) if total_minutes >= 1440 else None
@@ -794,6 +804,7 @@ def statistics(request):
         "watched_movies_count": watched_movies_count,
         "watched_shows_count": watched_shows_count,
         "watched_episodes_count": watched_episodes_count,
+
     })
 
 
@@ -905,6 +916,10 @@ def tmdb_search_api(request):
         t_id = item.get("id")
         title = item.get("title") or item.get("name") or ""
         year = item.get("year")
+        if not year:
+            raw_date = item.get("release_date") or item.get("first_air_date") or ""
+            if len(raw_date) >= 4 and raw_date[:4].isdigit():
+                year = int(raw_date[:4])
         poster_path = item.get("poster_path")
         normalized.append({
             "tmdb_id": t_id,

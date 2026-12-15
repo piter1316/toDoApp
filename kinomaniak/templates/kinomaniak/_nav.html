@@ -338,3 +338,42 @@
   });
 })();
 </script>
+<script>
+(function () {
+  const navEl = document.currentScript ? document.currentScript.previousElementSibling : null;
+  const container = navEl ? navEl.closest(".container, .container-fluid") : null;
+  if (!container) return;
+
+  container.classList.add("kino-scope");
+
+  const heading = container.querySelector("h2");
+  if (!heading) return;
+
+  let btn = container.querySelector('a[href*="tmdb"]');
+  if (!btn) {
+    btn = document.createElement("a");
+    btn.href = "{% url 'kinomaniak:tmdb_search' %}";
+    btn.appendChild(document.createTextNode("+ Dodaj z TMDB"));
+  }
+  btn.className = "btn btn-sm btn-dark";
+
+  let row = heading.parentElement;
+  const isAlreadyFlexRow =
+    row &&
+    row.classList.contains("d-flex") &&
+    row.classList.contains("justify-content-between");
+
+  if (!isAlreadyFlexRow) {
+    row = document.createElement("div");
+    row.className = "d-flex justify-content-between align-items-center mb-2";
+    heading.parentNode.insertBefore(row, heading);
+    heading.classList.remove("mb-2");
+    heading.classList.add("mb-0", "font-weight-bold");
+    row.appendChild(heading);
+  }
+
+  if (btn.parentElement !== row) {
+    row.appendChild(btn);
+  }
+})();
+</script>

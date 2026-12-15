@@ -93,6 +93,12 @@ def search_tmdb(query, media_type="all"):
                 item.get("release_date") if current_type == "movie"
                 else item.get("first_air_date")
             )
+            date_str = item["display_date"] or ""
+            item["year"] = (
+                int(date_str[:4])
+                if len(date_str) >= 4 and date_str[:4].isdigit()
+                else None
+            )
             item["display_original_title"] = (
                 item.get("original_title") if current_type == "movie"
                 else item.get("original_name")

@@ -29,7 +29,7 @@
             {% elif "/obejrzane" in request.path %}Obejrzane
             {% else %}Biblioteka{% endif %}
         </h2>
-        <a href="{% url 'kinomaniak:tmdb_search' %}" class="btn btn-sm btn-dark">+ Dodaj z TMDB</a>
+        <a href="{% url 'kinomaniak:tmdb_search' %}" class="btn btn-sm btn-dark">Dodaj z TMDB</a>
     </div>
     {% include "kinomaniak/_nav.html" %}
 
