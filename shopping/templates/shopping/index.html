@@ -8,6 +8,18 @@
     right: 0;
     top: 100%;
     z-index: 30;
+    opacity: 0;
+    transform: translateY(-6px);
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+  }
+
+  .shop-page .shop-panel.is-open {
+    opacity: 1;
+    transform: translateY(0);
+    visibility: visible;
+    pointer-events: auto;
   }
   .shop-page .shop-item-row {
     gap: 0.5rem;
@@ -88,7 +100,7 @@
     <!-- Górny pasek akcji -->
     <div class="col-12 mb-2 mb-md-3 px-md-2">
       <div class="card bg-light border-secondary shadow-sm">
-        <div class="card-body p-2 p-md-3">
+        <div class="card-body p-1">
           <div class="d-flex justify-content-between align-items-center mb-2">
             <h4 class="mb-0 font-weight-bold text-dark">Listy zakupów</h4>
             <a href="{% url 'shopping:edit_check_list' %}" class="btn btn-sm btn-outline-dark" title="Edytuj checklistę">
@@ -141,7 +153,6 @@
 
             <!-- Panel opcji listy -->
             <div class="card bg-light text-dark border-secondary shadow shop-panel p-2"
-                 style="display:none;"
                  id="shopping_list_settings_{{shop.id}}">
               <form action="{% url 'shopping:shopping_list_edit' shop.id %}" method="POST" id="shopNameUpdate_{{shop.id}}" class="shopNameUpdate_ mb-2" role="form">
                 {% csrf_token %}
@@ -477,13 +488,13 @@
     e.stopPropagation();
     const id = this.id.split('_')[1];
     const $panel = $('#shopping_list_settings_' + id);
-    $('[id^="shopping_list_settings_"]').not($panel).hide();
-    $panel.toggle();
+    $('[id^="shopping_list_settings_"]').not($panel).removeClass('is-open');
+    $panel.toggleClass('is-open');
   });
 
   $(document).on('click', function(e){
     if (!$(e.target).closest('[id^="shopping_list_settings_"], .shoppingListSettingsButton').length) {
-      $('[id^="shopping_list_settings_"]').hide();
+      $('[id^="shopping_list_settings_"]').removeClass('is-open');
     }
   });
 </script>

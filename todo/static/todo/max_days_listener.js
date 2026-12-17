@@ -454,19 +454,21 @@ setInterval(function(){
 
 });
 
-$('body').on('click', '.dropdown_shopping_item', function (e) {
+$('body').on('click', '.dropdown_shopping_item', function(e){
   e.stopPropagation();
   const num_id = this.id.split('_')[1];
-  $('#' + num_id).toggle();
-  $('#badge_edit_' + num_id).toggle();
+  $('#' + num_id).stop(true, true).fadeToggle(120);
+  $('#badge_edit_' + num_id).stop(true, true).fadeToggle(120);
 });
 
-$('body').on('click','.crossChecked_',function(e){
-  var id = e.target.id;
-  var num_id = id.split('_')[1]
-  $('#checkItemLabel_'+num_id).addClass('text-muted');
-  $('#checkItemLabel_'+num_id).css('text-decoration', 'line-through');
-//  $('#badge_edit_'+num_id).toggle(600);
+$('body').on('click', '.crossChecked_', function(e){
+  e.preventDefault();
+  var num_id = this.id.split('_')[1];
+  var $label = $('#checkItemLabel_' + num_id);
+  var isCrossed = $label.hasClass('text-muted');
+
+  $label.toggleClass('text-muted', !isCrossed);
+  $label.css('text-decoration', isCrossed ? '' : 'line-through');
 });
 
 $('body').on('click','.editToggleLg, .editToggle',function(e){
