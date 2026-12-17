@@ -308,11 +308,13 @@ $(document).ready(function(){
 
 
 
-    $('.shoppingListSettingsButton').click(function(e){
-    var id = e.target.id;
-    var num_id = id.split('_')[1]
-      $('#shopping_list_settings_'+num_id).toggle(600);
-    })
+    $(document).on('click', '.shoppingListSettingsButton', function (e) {
+      e.stopPropagation();
+      const id = this.id.split('_')[1];
+      const $panel = $('#shopping_list_settings_' + id);
+      $('.shopping-settings-panel').not($panel).hide();
+      $panel.addClass('shopping-settings-panel').toggle();
+    });
 
   $('#new_ingredient_form_toggle').click(function(e){
     if ($(this).text().trim() == "Opcje") {
@@ -452,12 +454,11 @@ setInterval(function(){
 
 });
 
-$('body').on('click','.dropdown_shopping_item',function(e){
-  var id = e.target.id;
-  var num_id = id.split('_')[1]
-
-  $('#'+num_id).toggle(600);
-  $('#badge_edit_'+num_id).toggle(600);
+$('body').on('click', '.dropdown_shopping_item', function (e) {
+  e.stopPropagation();
+  const num_id = this.id.split('_')[1];
+  $('#' + num_id).toggle();
+  $('#badge_edit_' + num_id).toggle();
 });
 
 $('body').on('click','.crossChecked_',function(e){
@@ -482,7 +483,7 @@ $('body').on('click','.editToggleLg, .editToggle',function(e){
 
 $('body').on('change','input[name=bought_many]',function(e){
 var id_num = $(this).attr('id').split('_')[1]
-  var form_id = $(this).closest('div').find('.bought_checkbox_form').attr('id').split('_')[1]
+  var form_id = $(this).closest('.card').find('.bought_checkbox_form').attr('id').split('_')[1]
   if($(this).is(':checked')) {
     $('#checked_'+id_num).prop('checked', true);
   } else {
@@ -490,7 +491,7 @@ var id_num = $(this).attr('id').split('_')[1]
   }
   var ul_id = $(this).closest('ul').attr('id')
   var atLeastOneIsChecked = $('#'+ul_id+' input:checkbox').is(':checked');
-  var form_id = $(this).closest('div').find('.bought_checkbox_form').attr('id').split('_')[1]
+  var form_id = $(this).closest('.card').find('.bought_checkbox_form').attr('id').split('_')[1]
 
   if(atLeastOneIsChecked){
     $('#boughtManyForm_'+ form_id).fadeIn()

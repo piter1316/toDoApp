@@ -1,256 +1,329 @@
 {% extends 'todo/base.html' %}
 {% load l10n %}
 {% block body %}
-<div class="container-fluid mt-2">
+<style>
+  .shop-page .shop-panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    z-index: 30;
+  }
+  .shop-page .shop-item-row {
+    gap: 0.5rem;
+  }
+  .shop-page .shop-item-main {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .shop-page .shop-item-title {
+    word-break: break-word;
+  }
+  .shop-page .shop-item-meta {
+    flex-shrink: 0;
+  }
+  .shop-page .todo-completed .shop-item-title {
+    text-decoration: line-through;
+    opacity: 0.7;
+  }
+  @media (max-width: 767.98px) {
+    .shop-page.container-fluid {
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+      margin-top: 0 !important;
+    }
+    .shop-page > .row {
+      margin-left: 0 !important;
+      margin-right: 0 !important;
+    }
+    .shop-page > .row > [class*="col-"] {
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+    }
+    .shop-page .card {
+      border-radius: 0 !important;
+      border-left: 0 !important;
+      border-right: 0 !important;
+    }
+  }
+</style>
+
+<div class="container-fluid shop-page mt-1 mt-md-3 mb-5">
+  <!-- Modal checklisty -->
   <div class="modal fade bd-checklist-modal-lg" tabindex="-1" role="dialog" aria-labelledby="myLargeModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg">
-      <div class="modal-content">
-        <div class="container p-1">
-          <form method="post" class="card text-center" name="checkListAdd" id="checkListAdd" action="{% url 'shopping:add_from_checklist' %}">{% csrf_token %}
-            <div class="card-header">
-              Zaznacz i dodaj na listę zakupów
-              <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                <span aria-hidden="true">&times;</span>
-              </button>
-            </div>
-            <div class="card-body">
-              <div class="form-row">
+      <div class="modal-content bg-dark text-light border-secondary">
+        <form method="post" class="card bg-light text-dark mb-0" name="checkListAdd" id="checkListAdd" action="{% url 'shopping:add_from_checklist' %}">
+          {% csrf_token %}
+          <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+            <span class="font-weight-bold">Zaznacz i dodaj na listę zakupów</span>
+            <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+              <span aria-hidden="true">&times;</span>
+            </button>
+          </div>
+          <div class="card-body">
+            <div class="form-row">
               {% for checkitem in checklist %}
-                <div class="col-10 col-lg-3 text-left">
-                  <label id="checkItemLabel_{{checkitem.id}}">
-                    <input class="mr-1" type="checkbox" name="checkitem[]" value="{{checkitem}}###{{checkitem.shop}}" id="checkItem_{{checkitem.id}}">{{checkitem}}
-                  </label>
-                  <hr class="p-0 m-0">
-                </div>
-                <div class="col-2 col-lg-1">
-                  <button type="button" class="crossChecked_ btn bnt-sm btn-secondary btn-block p-0" id="crossChecked_{{checkitem.id}}">jest</button>
-                </div>
-                  {% endfor %}
-                </div>
+              <div class="col-9 col-lg-3 d-flex align-items-center py-1 border-bottom">
+                <label class="mb-0 w-100" id="checkItemLabel_{{checkitem.id}}">
+                  <input class="mr-2" type="checkbox" name="checkitem[]" value="{{checkitem}}###{{checkitem.shop}}" id="checkItem_{{checkitem.id}}">{{checkitem}}
+                </label>
+              </div>
+              <div class="col-3 col-lg-1 d-flex align-items-center py-1 border-bottom">
+                <button type="button" class="crossChecked_ btn btn-sm btn-outline-secondary btn-block py-0" id="crossChecked_{{checkitem.id}}">jest</button>
+              </div>
+              {% endfor %}
             </div>
-            <div class="card-footer text-muted text-center">
-              <button type="submit" class="btn btn-primary">Dodaj do list zakupów</button>
-              <button type="button" class="btn btn-secondary" data-dismiss="modal">Zamknij</button>
-            </div>
-          </form>
-        </div>
+          </div>
+          <div class="card-footer bg-light d-flex justify-content-end">
+            <button type="button" class="btn btn-secondary mr-2" data-dismiss="modal">Zamknij</button>
+            <button type="submit" class="btn btn-dark">Dodaj do list zakupów</button>
+          </div>
+        </form>
       </div>
     </div>
   </div>
 
-  <div class="row d-flex justify-content-center">
-    <div class="col-12 px-1 px-md-2">
-      <div class="jumbotron shadow p-1 mb-1">
-          <h3 class="text-center">MOJE LISTY ZAKUPÓW<a href="{% url 'shopping:edit_check_list' %}" class="fas fa-cogs ml-3 text-dark"></a></h3>
-        <hr class="my-2">
-        <div class="form-row">
-          <div class="col-12 {% if shopping_lists %}col-md-8{% endif %}">
-            <button type="button" class="btn btn-dark btn-block mb-1 mb-md-0" data-toggle="modal"
-                    data-target="#addNewList">
-              Dodaj nową
-            </button>
-          </div>
-          <div class="col-12 col-md-4">
-            <div class="btn-group btn-block {% if shopping_lists %}{%else%}d-none{% endif %}" role="group">
-              <button type="button" class="btn btn-secondary " onclick="printAllShoppingLists()"><i class="fas fa-print"></i> </button>
-              <button type="button" class="btn btn-secondary" data-toggle="modal" data-target=".bd-checklist-modal-lg"><i class="fas fa-check-double"></i> </button>
-              <a onclick="return confirm('Usunąć wszystkie listy zakupów?')"
-               href="{% url 'shopping:delete_all_shopping_lists' %}"
-               class="btn btn-warning  ">
-              Usuń wszyskie
+  <div class="row">
+    <!-- Górny pasek akcji -->
+    <div class="col-12 mb-2 mb-md-3 px-md-2">
+      <div class="card bg-light border-secondary shadow-sm">
+        <div class="card-body p-2 p-md-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h4 class="mb-0 font-weight-bold text-dark">Listy zakupów</h4>
+            <a href="{% url 'shopping:edit_check_list' %}" class="btn btn-sm btn-outline-dark" title="Edytuj checklistę">
+              <i class="fas fa-cogs mr-1"></i>Checklista
             </a>
+          </div>
+
+          <div class="form-row">
+            <div class="col-12 {% if shopping_lists %}col-md-7{% endif %} mb-2 mb-md-0">
+              <button type="button" class="btn btn-dark btn-block font-weight-bold" data-toggle="modal" data-target="#addNewList">
+                <i class="fas fa-plus mr-1"></i>Nowa lista
+              </button>
             </div>
+            {% if shopping_lists %}
+            <div class="col-12 col-md-5">
+              <div class="btn-group btn-block" role="group">
+                <button type="button" class="btn btn-secondary" onclick="printAllShoppingLists()" title="Drukuj wszystkie">
+                  <i class="fas fa-print"></i>
+                </button>
+                <button type="button" class="btn btn-secondary" data-toggle="modal" data-target=".bd-checklist-modal-lg" title="Dodaj z checklisty">
+                  <i class="fas fa-check-double"></i>
+                </button>
+                <a onclick="return confirm('Usunąć wszystkie listy zakupów?')"
+                   href="{% url 'shopping:delete_all_shopping_lists' %}"
+                   class="btn btn-dark">
+                  Usuń wszystkie
+                </a>
+              </div>
+            </div>
+            {% endif %}
           </div>
         </div>
       </div>
     </div>
+
+    <!-- Karty list zakupowych -->
     {% if shopping_lists %}
-    {% for shop, products in shopping_lists.items %}
-    <div class="col-12 col-md-6 col-lg-4 col-xl-3 mb-3 px-1 px-md-2">
-      <div class="card shadow" id="{{shop}}">
-        <div class="card-header text-center">
-          <div class="input-group mb-1">
-            <input type="text" readonly class="form-control" value="{{shop}}" id="shopName_{{shop.id}}">
-            <div class="input-group-append">
-              <button class="btn btn-outline-secondary dropdown-toggle shoppingListSettingsButton" id="shoppingListSettingsButton_{{shop.id}}" type="button">Opcje
-              </button>
-            </div>
-          </div>
-          <div class="" style="display:none" id="shopping_list_settings_{{shop.id}}">
-            <div class="" >
-              <div class="dropdown-item">
-                <form action="{% url 'shopping:shopping_list_edit' shop.id %}" method="POST" id="shopNameUpdate_{{shop.id}}" class="shopNameUpdate_" role="form">{% csrf_token%}
-                  <input class="form-control mb-1" type="text" name="name" id="shopNameUpdateInput_{{shop.id}}"  value="{{shop.name}}">
-                  <button type="submit" class="btn btn-dark btn-block btn-sm" id="edit-btn">Zmień nazwe</button>
-                </form>
-              </div>
-              <a class="dropdown-item">
-                <button class="btn btn-outline-dark btn-block btn-sm" type="button" onclick="printShoppingList({{shop.id}})">Drukuj listę</button>
-              </a>
-
-
-              <div class="dropdown-divider"></div>
-              <a class="dropdown-item deleteBought_" href="{% url 'shopping:delete_bought' shop.id %}" >
-                <button class="btn btn-secondary btn-sm btn-block" id="deleteBought_{{shop.id}}">Usuń kupione</button>
-              </a>
-              <a class="dropdown-item" href="{% url 'shopping:purge_list' shop.id %}">
-                <button onclick="return confirm('Wyczyścić wszystkie pozycje z listy?')"
-                        class="btn btn-secondary btn-sm btn-block">Wyczyść listę
+      {% for shop, products in shopping_lists.items %}
+      <div class="col-12 col-md-6 col-lg-4 col-xl-3 mb-2 mb-md-3 px-md-2">
+        <div class="card border-secondary shadow-sm h-100" id="{{shop}}">
+          <div class="card-header bg-dark text-white p-2 position-relative">
+            <div class="input-group input-group-sm">
+              <input type="text" readonly class="form-control bg-secondary text-white border-0 font-weight-bold" value="{{shop}}" id="shopName_{{shop.id}}">
+              <div class="input-group-append">
+                <button class="btn btn-outline-light dropdown-toggle shoppingListSettingsButton" id="shoppingListSettingsButton_{{shop.id}}" type="button">
+                  Opcje
                 </button>
+              </div>
+            </div>
+
+            <!-- Panel opcji listy -->
+            <div class="card bg-light text-dark border-secondary shadow shop-panel p-2"
+                 style="display:none;"
+                 id="shopping_list_settings_{{shop.id}}">
+              <form action="{% url 'shopping:shopping_list_edit' shop.id %}" method="POST" id="shopNameUpdate_{{shop.id}}" class="shopNameUpdate_ mb-2" role="form">
+                {% csrf_token %}
+                <div class="input-group input-group-sm">
+                  <input class="form-control" type="text" name="name" id="shopNameUpdateInput_{{shop.id}}" value="{{shop.name}}" placeholder="Nazwa listy">
+                  <div class="input-group-append">
+                    <button type="submit" class="btn btn-dark" id="edit-btn">Zapisz</button>
+                  </div>
+                </div>
+              </form>
+
+              <button class="btn btn-outline-dark btn-block btn-sm mb-1" type="button" onclick="printShoppingList({{shop.id}})">
+                <i class="fas fa-print mr-1"></i>Drukuj listę
+              </button>
+
+              <div class="dropdown-divider my-1"></div>
+
+              <a class="btn btn-secondary btn-block btn-sm mb-1 deleteBought_" href="{% url 'shopping:delete_bought' shop.id %}" id="deleteBought_{{shop.id}}">
+                Usuń kupione
               </a>
-              <form class="dropdown-item" action="{% url 'shopping:delete' shop.id %}">
+
+              <a class="btn btn-outline-secondary btn-block btn-sm mb-1" href="{% url 'shopping:purge_list' shop.id %}"
+                 onclick="return confirm('Wyczyścić wszystkie pozycje z listy?')">
+                Wyczyść listę
+              </a>
+
+              <form action="{% url 'shopping:delete' shop.id %}" class="mb-1">
                 <input type="hidden" name="to_delete" value="{{shop.id}}">
                 <button onclick="return confirm('Usunąć {{shop}} i wszystkie pozycje z listy?')"
-                        class="btn btn-outline-danger btn-sm btn-block" type="submit">Usuń listę
+                        class="btn btn-dark btn-block btn-sm" type="submit">
+                  Usuń listę
                 </button>
               </form>
-              <form style="display:none" class="bought_checkbox_form dropdown-item" action="{% url 'shopping:bought_many' %}" method="POST" id="boughtManyForm_{{forloop.counter}}">{% csrf_token %}
-                <button class="btn btn-secondary btn-block btn-sm" type="submit">Zaznaczone = kupione</button>
 
-                  {% for product in products %}
-                  <input style="display:none"  type="checkbox" name="bought_checkbox" class="bought_checkbox" id="checked_{% for prod, qt in product.items %}{{qt.2}}{% endfor %}" value="{% for prod, qt in product.items %}{{qt.2}}{% endfor %}">
+              <form style="display:none;" class="bought_checkbox_form mt-1" action="{% url 'shopping:bought_many' %}" method="POST" id="boughtManyForm_{{forloop.counter}}">
+                {% csrf_token %}
+                <button class="btn btn-dark btn-block btn-sm" type="submit">Zaznaczone = kupione</button>
+                {% for product in products %}
+                  <input style="display:none;" type="checkbox" name="bought_checkbox" class="bought_checkbox" id="checked_{% for prod, qt in product.items %}{{qt.2}}{% endfor %}" value="{% for prod, qt in product.items %}{{qt.2}}{% endfor %}">
                 {% endfor %}
               </form>
-
             </div>
           </div>
-        </div>
-        <ul class="list-group list-group-flush shoppingList" id="shop_{{shop.id}}">
-          <input type="hidden" value="{{shop}}">
-          {% for product in products %}
-          {% for prod, qt in product.items %}
 
-          <li class=" {% if qt.1 %}todo-completed bg-secondary  {%else%} bg-light {%endif%}list-group-item d-flex justify-content-between align-items-center py-md-1 {% if qt.6%}border-dark firstInDivision{%endif%}" id="prod_{{qt.2}}">
-            <span><input {% if qt.1 %}style="display:none;"{%endif%} type="checkbox" name="bought_many" id="boughtMany_{{qt.2}}">
-              {% if qt.1 %}
-              <a class="pointer text-dark shoppingUnBought_" id="shoppingUnBought_{{qt.2}}">{{prod}}</a>
-              {% else %}
-              <a  class="shoppingBought_ pointer text-dark" id="shoppingBought_{{qt.2}}" >{{prod}}
-              </a>
-              {% endif %}
-            </span>
-            <span>
-              <span class="{% if qt.1 %}todo-completed {%endif%} badge badge-dark badge-pill" id="quantity_{{qt.2}}">{{qt.0}}</span>
-              <span class="{% if qt.1 %}todo-completed {%endif%} badge badge-dark badge-pill" id="unit_{{qt.2}}" >{{qt.3}}</span>
-              <span class="dropdown_shopping_item badge badge-dark badge-pill fas fa-cog" id="dropdown_{{qt.2}}" style="cursor:pointer; {% if qt.1 %}display:none{%endif%};"> </span>
-            </span>
-          </li>
-          <li class="list-group-item p-0 border-bottom pb-2" id="{{qt.2}}" style="display:none;">
-            <ul class="nav nav-tabs " id="myTab" role="tablist">
-              <li class="nav-item active">
-                <a class="editPosition_ nav-link " id="editPosition-tab" data-toggle="tab" href="#editPosition_{{qt.2}}" role="tab" aria-controls="home" aria-selected="true">Edycja</a>
-              </li>
-
-              <li class="nav-item">
-                <a class="nav-link " id="detailsPosition-tab" data-toggle="tab" href="#detailsPosition_{{qt.2}}" role="tab" aria-controls="profile" aria-selected="false">Szczegóły</a>
-              </li>
-
-            </ul>
-            <div class="tab-content" id="myTabContent">
-              <div class="tab-pane fade show active" id="editPosition_{{qt.2}}" role="tabpanel" aria-labelledby="home-tab">
-                <form id="editProd_{{qt.2}}" class="editProd_ form p-1 " action="{% url 'shopping:update_product' qt.2 %}" method="post">{% csrf_token %}
-                  <div class="from-group row">
-                    <div class="col-12">
-                      <input class="form-control" type="text" name="new_product_name" id="newProductName_{{qt.2}}" value="{{prod}}">
-                    </div>
-                  </div>
-                  <div class="from-group row">
-                    <div class="col-6 pr-0">
-                      <input class="form-control" type="number" name="new_quantity" step="0.01" id="newQuantity_{{qt.2}}" value="{% localize off %}{{qt.0}}{% endlocalize %}">
-                    </div>
-                    <div class="col-6 pl-0">
-                      <select class="form-control" name="new_unit" id="newUnit_{{qt.2}}">
-                        <option value="{{qt.5}}">{{qt.3}}</option>
-                        <option disabled>-----</option>
-                        {% for unit in units %}
-                          <option value="{{unit.id}}">{{unit}}</option>
-                        {% endfor %}
-                      </select>
-                    </div>
-                  </div>
-                  <div class="form-group row mb-0">
-                    <div class="col-12">
-                      <button class="btn btn-dark btn-block" type="submit">Zmień</button>
-                    </div>
-                  </div>
-                </form>
-              </div>
-              <div class="tab-pane fade" id="detailsPosition_{{qt.2}}" role="tabpanel" aria-labelledby="profile-tab">
-                <div class="p-1" id="prodDetails_{{qt.2}}">
-                  {% if qt.4 %}
-                  <small class="mb-1">Posiłki zawierające {{prod}}</small>
+          <!-- Lista produktów -->
+          <ul class="list-group list-group-flush shoppingList" id="shop_{{shop.id}}">
+            <input type="hidden" value="{{shop}}">
+            {% for product in products %}
+              {% for prod, qt in product.items %}
+              <li class="{% if qt.1 %}todo-completed bg-secondary text-white{% else %}bg-white text-dark{% endif %} list-group-item d-flex justify-content-between align-items-center py-2 px-2 shop-item-row {% if qt.6 %}border-top border-dark firstInDivision{% endif %}" id="prod_{{qt.2}}">
+                <div class="d-flex align-items-center shop-item-main">
+                  <input {% if qt.1 %}style="display:none;"{% endif %} type="checkbox" name="bought_many" id="boughtMany_{{qt.2}}" class="mr-2">
+                  {% if qt.1 %}
+                    <a class="pointer text-white shoppingUnBought_ shop-item-title" id="shoppingUnBought_{{qt.2}}">{{prod}}</a>
                   {% else %}
-                  <small class="mb-1">Brak posiłków zawierających {{prod}}</small>
+                    <a class="shoppingBought_ pointer text-dark font-weight-500 shop-item-title" id="shoppingBought_{{qt.2}}">{{prod}}</a>
                   {% endif %}
-                  <ul id="show_meals_containing_ingr_list" class="list-group m-2">
-                    {% for element in qt.4 %}
-                    <li class="list-group-item p-0">
-                      <small>
-                        <a class="text-dark" href="{% url 'meals:edit_meals' %}">{{element.mealOption}}</a>: <a class="text-dark" href="{% url 'meals:edit_meal_ingredients' element.meal_id_id %}">{{element.mealName}}</a>
-                      </small>
-                    </li>
-                    {% endfor %}
-                  </ul>
                 </div>
-              </div>
-            </div>
-          </li>
-          {% endfor %}
-          {% endfor %}
-        </ul>
-          <div class="list-group-item d-flex justify-content-between align-items-center addProdForm" >
-            <form class="addProdForm_ input-group" action="" method="POST" id="addProdForm_{{shop.id}}" style="position:relative">
+
+                <div class="d-flex align-items-center shop-item-meta">
+                  <span class="{% if qt.1 %}todo-completed{% endif %} badge badge-dark mr-1" id="quantity_{{qt.2}}">{{qt.0}}</span>
+                  <span class="{% if qt.1 %}todo-completed{% endif %} badge badge-secondary mr-1" id="unit_{{qt.2}}">{{qt.3}}</span>
+                  <button type="button" class="btn btn-sm btn-outline-dark py-0 px-1 dropdown_shopping_item" id="dropdown_{{qt.2}}" style="{% if qt.1 %}display:none;{% endif %}">
+                    <i class="fas fa-cog" id="dropdown_icon_{{qt.2}}"></i>
+                  </button>
+                </div>
+              </li>
+
+              <!-- Rozwijany panel edycji i szczegółów pozycji -->
+              <li class="list-group-item p-2 bg-light border-bottom" id="{{qt.2}}" style="display:none;">
+                <ul class="nav nav-pills nav-fill mb-2" id="myTab_{{qt.2}}" role="tablist">
+                  <li class="nav-item">
+                    <a class="editPosition_ nav-link py-1 active bg-dark text-white" id="editPosition-tab_{{qt.2}}" data-toggle="tab" href="#editPosition_{{qt.2}}" role="tab" aria-selected="true">Edycja</a>
+                  </li>
+                  <li class="nav-item">
+                    <a class="nav-link py-1 text-dark" id="detailsPosition-tab_{{qt.2}}" data-toggle="tab" href="#detailsPosition_{{qt.2}}" role="tab" aria-selected="false">Szczegóły</a>
+                  </li>
+                </ul>
+
+                <div class="tab-content" id="myTabContent_{{qt.2}}">
+                  <div class="tab-pane fade show active" id="editPosition_{{qt.2}}" role="tabpanel">
+                    <form id="editProd_{{qt.2}}" class="editProd_" action="{% url 'shopping:update_product' qt.2 %}" method="post">
+                      {% csrf_token %}
+                      <div class="form-group mb-1">
+                        <input class="form-control form-control-sm" type="text" name="new_product_name" id="newProductName_{{qt.2}}" value="{{prod}}">
+                      </div>
+                      <div class="form-row mb-2">
+                        <div class="col-6">
+                          <input class="form-control form-control-sm" type="number" name="new_quantity" step="0.01" id="newQuantity_{{qt.2}}" value="{% localize off %}{{qt.0}}{% endlocalize %}">
+                        </div>
+                        <div class="col-6">
+                          <select class="form-control form-control-sm" name="new_unit" id="newUnit_{{qt.2}}">
+                            <option value="{{qt.5}}">{{qt.3}}</option>
+                            <option disabled>-----</option>
+                            {% for unit in units %}
+                              <option value="{{unit.id}}">{{unit}}</option>
+                            {% endfor %}
+                          </select>
+                        </div>
+                      </div>
+                      <button class="btn btn-dark btn-block btn-sm" type="submit">Zapisz zmiany</button>
+                    </form>
+                  </div>
+
+                  <div class="tab-pane fade" id="detailsPosition_{{qt.2}}" role="tabpanel">
+                    <div id="prodDetails_{{qt.2}}">
+                      {% if qt.4 %}
+                        <small class="d-block text-muted mb-1">Posiłki zawierające {{prod}}:</small>
+                      {% else %}
+                        <small class="d-block text-muted mb-1">Brak posiłków zawierających {{prod}}</small>
+                      {% endif %}
+                      <ul id="show_meals_containing_ingr_list" class="list-group list-group-flush">
+                        {% for element in qt.4 %}
+                        <li class="list-group-item py-1 px-2 bg-white">
+                          <small>
+                            <a class="text-dark font-weight-bold" href="{% url 'meals:edit_meals' %}">{{element.mealOption}}</a>:
+                            <a class="text-secondary" href="{% url 'meals:edit_meal_ingredients' element.meal_id_id %}">{{element.mealName}}</a>
+                          </small>
+                        </li>
+                        {% endfor %}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              </li>
+              {% endfor %}
+            {% endfor %}
+          </ul>
+
+          <!-- Formularz szybkiego dodawania produktu -->
+          <div class="card-footer bg-light p-2 addProdForm position-relative mt-auto">
+            <form class="addProdForm_ input-group input-group-sm" action="" method="POST" id="addProdForm_{{shop.id}}">
               {% csrf_token %}
               {% include 'shopping/product_form.html' %}
               <div class="input-group-append">
-                <button class="btn btn-outline-secondary" type="submit">+</button>
+                <button class="btn btn-dark font-weight-bold" type="submit">
+                  <i class="fas fa-plus"></i>
+                </button>
               </div>
             </form>
-            <div id="saveAlert_{{shop.id}}" class="alert alert-info text-center rounded shadow mt-2"
-                  style="position: absolute; left:20%; width:60%; display:none;">Zapisywanie</div>
+            <div id="saveAlert_{{shop.id}}" class="alert alert-dark text-center py-1 px-2 shadow"
+                 style="position: absolute; left:15%; right:15%; bottom:100%; display:none; z-index:20;">
+              Zapisywanie...
+            </div>
           </div>
+        </div>
       </div>
-    </div>
-
-    {% endfor %}
+      {% endfor %}
+    {% else %}
+      <div class="col-12 px-md-2">
+        <div class="alert alert-secondary border-secondary" role="alert">
+          <h5 class="alert-heading font-weight-bold mb-1">Brak list zakupowych</h5>
+          <p class="mb-0">Dodaj nową listę przyciskiem u góry, a pojawi się w tym miejscu.</p>
+        </div>
+      </div>
+    {% endif %}
   </div>
-  {% else %}
-  <div class="container">
-    <div class="alert alert-dark mt-2" role="alert">
-      <h4 class="alert-heading">Brak list zakupowych!</h4>
-      <p>Dodaj nową listę, a pojawi się ona w tym miejscu!</p>
-      <hr>
-    </div>
-  </div>
-  {% endif %}
 </div>
 
-<!--MODALS-->
+<!-- Modal nowej listy -->
 <div class="modal fade" id="addNewList" tabindex="-1" role="dialog" aria-labelledby="addNewList" aria-hidden="true">
   <div class="modal-dialog" role="document">
-    <div class="modal-content">
-      <div class="modal-header">
+    <div class="modal-content border-secondary">
+      <div class="modal-header bg-dark text-white py-2">
         <h5 class="modal-title" id="exampleModalLabel">Nowa lista zakupów</h5>
-
-        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
           <span aria-hidden="true">&times;</span>
         </button>
       </div>
-      <div class="modal-body">
+      <div class="modal-body bg-light">
         <form action="{% url 'shopping:add' %}" method="POST" role="form">
           {% csrf_token %}
-          <div class="form-group">
-            <div class="input-group">
-              {{form.name}}
-              <span class="input-group-btn">
-                  <button type="submit" class="btn btn-dark" id="add-btn">DODAJ</button>
-                </span>
+          <div class="input-group">
+            {{form.name}}
+            <div class="input-group-append">
+              <button type="submit" class="btn btn-dark" id="add-btn">DODAJ</button>
             </div>
           </div>
         </form>
       </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-dismiss="modal">Zamknij</button>
+      <div class="modal-footer bg-light py-2">
+        <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Zamknij</button>
       </div>
     </div>
   </div>
@@ -259,8 +332,9 @@
 <script type="text/javascript">
   $('.addProdForm_').on('submit', function(e){
     e.preventDefault();
-    var id = e.target.id
-    var shop_id = parseInt(id.split('_')[1])
+    var id = e.target.id;
+    var shop_id = parseInt(id.split('_')[1]);
+    $('#saveAlert_' + shop_id).show();
     $.ajax({
       type:'POST',
       url:'shopping/add/product/' + shop_id,
@@ -273,32 +347,29 @@
       },
       success: function(json){
         $('#addProdForm_'+ shop_id).fadeIn();
-        $('#addProdForm_'+ shop_id + ' #id_quantity').val(1)
-        $('#addProdForm_'+ shop_id + ' #id_prod_unit').val(1)
-        $('#saveAlert_'+ shop_id).fadeOut();
-        setTimeout (function() {
+        $('#addProdForm_'+ shop_id + ' #id_quantity').val(1);
+        $('#addProdForm_'+ shop_id + ' #id_prod_unit').val(1);
+        $('#saveAlert_'+ shop_id).fadeOut(150);
+        setTimeout(function() {
           if($('#new_division', json).val() == 1 ){
-            $('#shop_'+ shop_id).append(json)
+            $('#shop_'+ shop_id).append(json);
             $('#addProdForm_'+ shop_id + ' #id_product_name').val('');
             $('#addProdForm_'+ shop_id + ' #id_product_name').focus();
-          }
-          else{
-            $('#shop_'+ shop_id).load(document.URL + ' #shop_'+ shop_id )
+          } else {
+            $('#shop_'+ shop_id).load(document.URL + ' #shop_'+ shop_id);
             $('#addProdForm_'+ shop_id + ' #id_product_name').val('');
-            $('#addProdForm_'+ shop_id + ' #id_prod_division').val(1)
+            $('#addProdForm_'+ shop_id + ' #id_prod_division').val(1);
             $('#addProdForm_'+ shop_id + ' #id_product_name').focus();
           }
-
-      }, 100);
+        }, 100);
       }
     });
-
   });
 
   $('body').on('submit','.editProd_',function(e){
     e.preventDefault();
-    var id = e.target.id
-    var prod_id = parseInt(id.split('_')[1])
+    var id = e.target.id;
+    var prod_id = parseInt(id.split('_')[1]);
     $('#quantity_'+prod_id).text(parseFloat($('#newQuantity_'+ prod_id).val()).toFixed(1).replace('.', ','));
     $('#unit_'+prod_id).text($('#newUnit_'+prod_id + ' option:selected').text());
     $.ajax({
@@ -311,24 +382,23 @@
         csrfmiddlewaretoken:$('input[name=csrfmiddlewaretoken]').val(),
       },
       success: function(data){
-        setTimeout (function() {
+        setTimeout(function() {
           if (data.includes('!DOCTYPE html')){
             $('#prod_'+prod_id).replaceWith($('#prod_' + prod_id,data));
             $('#detailsPosition_'+prod_id).replaceWith($('#detailsPosition_'+prod_id,data));
           }
-      }, 100);
+        }, 100);
       }
     });
   });
 
   $('body').on('click','.shoppingBought_',function(e){
     e.preventDefault();
-    var id = e.target.id
-    var prod_id = parseInt(id.split('_')[1])
-    $('#prod_'+prod_id).removeClass('bg-light');
-    $('#prod_'+prod_id).addClass('bg-secondary');
-    $('#prod_'+prod_id).addClass('todo-completed');
-    $('#prod_'+prod_id + ' .badge-pill').addClass('disabled todo-completed');
+    var id = e.target.id;
+    var prod_id = parseInt(id.split('_')[1]);
+    $('#prod_'+prod_id).removeClass('bg-white bg-light text-dark');
+    $('#prod_'+prod_id).addClass('bg-secondary text-white todo-completed');
+    $('#prod_'+prod_id + ' .badge').addClass('disabled todo-completed');
     $('#dropdown_'+prod_id).hide();
     $('#boughtMany_'+prod_id).hide();
     $('#' + prod_id).hide();
@@ -336,53 +406,47 @@
     $.ajax({
       type:'GET',
       url:'shopping/bought/' + prod_id,
-      data:{
-      },
+      data:{},
       success: function(data){
-      $('#shoppingBought_'+prod_id).replaceWith($('#shoppingUnBought_'+prod_id,data))
+        $('#shoppingBought_'+prod_id).replaceWith($('#shoppingUnBought_'+prod_id,data));
       },
     });
   });
 
   $('body').on('click','.shoppingUnBought_',function(e){
     e.preventDefault();
-    var id = e.target.id
-    var prod_id = parseInt(id.split('_')[1])
-    $('#prod_'+prod_id).addClass('bg-light');
-      $('#prod_'+prod_id).removeClass('bg-secondary');
-      $('#prod_'+prod_id).removeClass('todo-completed');
-      $('#prod_'+prod_id + ' .badge-pill').removeClass('disabled todo-completed');
-      $('#dropdown_'+prod_id).show();
-      $('#boughtMany_'+prod_id).show();
+    var id = e.target.id;
+    var prod_id = parseInt(id.split('_')[1]);
+    $('#prod_'+prod_id).addClass('bg-white text-dark');
+    $('#prod_'+prod_id).removeClass('bg-secondary text-white todo-completed');
+    $('#prod_'+prod_id + ' .badge').removeClass('disabled todo-completed');
+    $('#dropdown_'+prod_id).show();
+    $('#boughtMany_'+prod_id).show();
 
     $.ajax({
       type:'GET',
       url:'shopping/un_bought/' + prod_id,
-      data:{
-      },
+      data:{},
       success: function(data){
-      $('#shoppingUnBought_'+prod_id).replaceWith($('#shoppingBought_'+prod_id,data))
-      $('#'+prod_id).replaceWith($('#'+prod_id,data))
-
+        $('#shoppingUnBought_'+prod_id).replaceWith($('#shoppingBought_'+prod_id,data));
+        $('#'+prod_id).replaceWith($('#'+prod_id,data));
       },
     });
   });
 
-
   $('body').on('click','.deleteBought_',function(e){
     e.preventDefault();
-    var id = e.target.id
-    var shop_id = parseInt(id.split('_')[1])
+    var id = e.target.id;
+    var shop_id = parseInt(id.split('_')[1]);
     $.ajax({
       type:'GET',
       url:'shopping/delete_bought/' + shop_id,
-      data:{
-      },
+      data:{},
       success: function(data){
         if($('#shop_'+shop_id+ ' .todo-completed').hasClass('firstInDivision')){
-        $('#shop_'+shop_id+ ' .todo-completed').remove();
-        $('#shop_'+ shop_id).load(document.URL + ' #shop_'+ shop_id )
-        } else{
+          $('#shop_'+shop_id+ ' .todo-completed').remove();
+          $('#shop_'+ shop_id).load(document.URL + ' #shop_'+ shop_id);
+        } else {
           $('#shop_'+shop_id+ ' .todo-completed').remove();
         }
       },
@@ -391,8 +455,8 @@
 
   $('.shopNameUpdate_').on('submit', function(e){
     e.preventDefault();
-    var id = e.target.id
-    var shop_id = parseInt(id.split('_')[1])
+    var id = e.target.id;
+    var shop_id = parseInt(id.split('_')[1]);
     $.ajax({
       type:'POST',
       url:'shopping/shopping_list_edit/' + shop_id,
@@ -401,36 +465,26 @@
         csrfmiddlewaretoken:$('input[name=csrfmiddlewaretoken]').val(),
       },
       success: function(json){
-        setTimeout (function() {
+        setTimeout(function() {
           $('#shopName_'+ shop_id).replaceWith($('#shopName_'+ shop_id,json));
-      }, 100);
+          $('#shopping_list_settings_' + shop_id).hide();
+        }, 100);
       }
     });
-   });
+  });
 
-   /*$('#checkListAdd').on('submit', function(e){
-    e.preventDefault();
-    to_add_array = []
-    $.ajax({
-      type:'POST',
-      url:'shopping/add_from_checklist',
-      data:{
-        products_to_add:$("input:checkbox[name=checkitem[]",
-        csrfmiddlewaretoken:$('input[name=csrfmiddlewaretoken]').val(),
-      },
-      success: function(json){
-        setTimeout (function() {
-          alert('success');
-      }, 100);
-      }
-    });
-
-   }); */
-
-  $(document).on('click', '.shoppingListSettingsButton', function () {
+  $(document).on('click', '.shoppingListSettingsButton', function(e){
+    e.stopPropagation();
     const id = this.id.split('_')[1];
-    $('#shopping_list_settings_' + id).stop(true, true).slideToggle(150);
-});
-</script>
+    const $panel = $('#shopping_list_settings_' + id);
+    $('[id^="shopping_list_settings_"]').not($panel).hide();
+    $panel.toggle();
+  });
 
+  $(document).on('click', function(e){
+    if (!$(e.target).closest('[id^="shopping_list_settings_"], .shoppingListSettingsButton').length) {
+      $('[id^="shopping_list_settings_"]').hide();
+    }
+  });
+</script>
 {% endblock %}
